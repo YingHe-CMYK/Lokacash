@@ -61,3 +61,8 @@ main:has(.company-detail){max-width:1280px;padding:24px 32px 64px}
 
 body:has(.ranking-panel,.company-detail) .navlinks .primary,.rank-cover.exchange-cover a,.open-rounds a{color:#fff}
 header .brand .mark{color:#096b60}
+
+.rank-cover .market-intro{margin:0;min-width:0}
+.rank-cover.exchange-cover .market-intro p{max-width:76ch;margin:6px 0;color:var(--fg);line-height:1.55}
+.rank-cover.exchange-cover .market-intro a{display:inline;white-space:normal;background:transparent;color:inherit;padding:0;text-decoration:underline;text-underline-offset:3px;font:inherit}
+@media(max-width:740px){.rank-cover.exchange-cover>div{flex-wrap:wrap;gap:10px}.market-intro{width:100%}}

@@ -114,3 +114,16 @@ main#app:not(:has(.ranking-panel)) pre{max-width:100%;overflow:auto}
 #startup-dialog button:disabled{background:#8c8c8c;color:white;cursor:default}
 #startup-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:540px){#startup-dialog .startup-head,#startup-dialog .startup-fields,#startup-dialog .startup-foot{padding:16px}}
+.company-detail .evidence-strip{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px;border-left:3px solid var(--accent);padding:10px 16px;background:#f4f8f7;border-radius:0 8px 8px}
+.evidence-strip p{margin:0;color:#49545c}
+.company-detail .operating-sheet{border:1px solid #dce1e4;border-radius:12px;overflow:hidden;background:white}
+.operating-title,.operating-sources{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding:12px 20px}
+main#app .operating-title h2{margin:0}.operating-title button{min-height:44px;background:white;border:1px solid #cfd7da;padding:7px 13px;color:#28554f}
+.operating-row{border-top:1px solid var(--line)}
+.operating-row summary{display:grid;grid-template-columns:minmax(0,1fr) auto 9px;gap:16px;align-items:center;min-height:56px;padding:10px 22px;cursor:pointer;list-style:none;font-weight:500}
+.operating-row summary::-webkit-details-marker{display:none}.operating-row summary::after{content:'';height:6px;width:6px;border:solid #62716e;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.operating-row[open] summary::after{transform:rotate(225deg)}.operating-row summary:hover{background:#f6f8f8}
+.operating-row .pending{font-size:13px;font-weight:400;color:#596471}.operating-row .reported{font-size:20px;font-variant-numeric:tabular-nums}
+.metric-method{padding:0 22px 16px;color:#46515c}.metric-method b{font-size:12px}.metric-method p{margin:3px 0}.metric-method dl div{display:flex;gap:12px}.metric-method dd{margin:0}
+.operating-sources{background:#f8f9fa;border-top:1px solid var(--line);color:#58636b;font-size:13px}.operating-sources div{display:flex;flex-wrap:wrap;gap:0 16px}.operating-sources a{display:inline-flex;align-items:center;min-height:44px;color:#275950}
+@media(max-width:600px){.operating-title,.operating-sources{padding:12px 14px}.operating-row summary{gap:10px;padding:12px 14px}.metric-method{padding-inline:14px}.operating-sources{display:block}.operating-title{align-items:flex-start}.company-detail .evidence-strip{display:block}.evidence-strip p{margin-top:4px}}

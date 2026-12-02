@@ -270,7 +270,7 @@ async function discoveredCompany(id,route){
    const external=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
    const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
    const asof=p.metric_date?.slice(0,10);
-   const sourceName=/linkedin\.com\/|ycombinator\.com\/launches\//.test(p.metric_source)?'Founder disclosure':'Public dashboard';
+   const sourceName=p.metric_source?.includes("dashboard.stripe.com/")?"Stripe subscriptions":/linkedin\.com\/|ycombinator\.com\/launches\//.test(p.metric_source)?'Founder disclosure':'Public dashboard';
    const growth=p.growth==null?'Not disclosed':(p.growth>0?'+':'')+p.growth+'%';
    const changeClass=p.growth>0?'gain':p.growth<0?'loss':'';
    const period=(p.growth_period||'Rolling 30 days').split(' · ')[0];
@@ -288,6 +288,23 @@ async function discoveredCompany(id,route){
      '<div><small>Financial data as of</small><b class="date-quote">'+esc(asof||'Not disclosed')+'</b>'+(p.metric_source?external(p.metric_source,sourceName):'')+'</div></div>'+
      (rounds.length?'<section class="open-rounds"><h2>Open financing rounds</h2>'+rounds.map(r=>'<p>'+esc(r.name)+' · '+usd(r.available)+' available '+link('financing/'+r.id,'Apply for allocation')+'</p>').join('')+'</section>':'')+
      '<section class="mrr-trend"></section><section class="company-about"><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
+   const claim=document.createElement('details');
+   claim.innerHTML='<summary>Claim company &amp; sync Stripe</summary><p>Verify control of the company domain, then publish USD subscription MRR. Only aggregate figures and dates are public.</p><button type="button">Start domain verification</button><pre></pre><div hidden><button type="button">Verify TXT record</button></div><fieldset hidden><legend>Stripe revenue connection</legend><p>Create a live restricted Stripe key with read access to account details and subscriptions. Leave all write permissions disabled. The Stripe business website must match this domain. Fixed USD active and past-due subscriptions are normalized monthly. Metered usage is excluded. Growth appears once a comparable prior-month snapshot exists.</p><input type="password" autocomplete="off" aria-label="Restricted Stripe key"><button type="button">Connect &amp; publish MRR</button> <button type="button">Disconnect</button></fieldset><p role="status"></p>';
+   host.querySelector('.source-panel').append(claim);
+   const [start,verify,connect,disconnect]=claim.querySelectorAll('button');
+   for(const [button,action] of [[start,'start'],[verify,'verify'],[connect,'connect'],[disconnect,'disconnect']]){
+    button.onclick=async()=>{
+     const input=claim.querySelector('input'),status=claim.querySelector('[role=status]');button.disabled=true;
+     try{
+      const response=await fetch('/api/stripe/'+action+'?domain='+encodeURIComponent(p.domain),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='connect'?{key:input.value.trim()}:{})});
+      const data=await response.json();if(!response.ok)throw Error(data.error);
+      if(action==='start'){claim.querySelector('pre').textContent='Create DNS TXT record: '+data.record+'\nValue: '+data.value;verify.parentElement.hidden=false;claim.querySelector('fieldset').hidden=true;}
+      if(action==='verify')claim.querySelector('fieldset').hidden=false;
+      status.textContent=data.message||(action==='verify'?'Domain verified.':'Check DNS after saving the record.');
+      if(action==='connect')location.reload();
+     }catch(error){status.textContent=error.message}finally{input.value='';button.disabled=false}
+    };
+   }
    const points=history.length?history:p.mrr!=null&&asof&&p.metric_source?[{period:asof,amount:p.mrr,source:p.metric_source,basis:sourceName}]:[];
    drawMrrTrend(host.querySelector('.mrr-trend'),points,usd);
  }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}

@@ -1,3 +1,4 @@
+import {claimApi,refreshStripe} from './stripe.mjs';
 import {syncOpenMetrics} from './open-metrics.mjs';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 const seed=[
@@ -8,7 +9,8 @@ function listing(p){let a=records.filter(r=>['category','xHandle','teamSize','fu
 function tool(name,args){switch(name){case 'discover_startups':return {recent:records.slice().reverse(),fastestGrowing:listing({sort:'growth-desc'}).data};case 'get_marketplace_snapshot':return {recentListings:records.filter(x=>x.onSale).reverse(),bestDeals:listing({onSale:true,sort:'multiple-asc'}).data};case 'list_startups':return listing(args);case 'get_startup':return records.find(r=>r.slug===args.slug);case 'render_startups':return {cards:records.filter(r=>(args.slugs||[]).includes(r.slug)).map(r=>({title:r.name,mrr:r.mrr,href:'/#project/'+records.indexOf(r)}))}}}
 const names=['discover_startups','get_marketplace_snapshot','list_startups','get_startup','render_startups'];
 import {syncDiscovery,syncLicensedProfiles,discoveryResponse} from './discovery.mjs';
-export default {scheduled(event,env,ctx){ctx.waitUntil(Promise.all([syncDiscovery(env.DB),new Date(event.scheduledTime).getUTCMinutes()===0 && syncOpenMetrics(env.DB),syncLicensedProfiles(env.DB,env.TRUSTMRR_LICENSED_PROFILE_SLUGS)]))},async fetch(request,env){let u=new URL(request.url),path=u.pathname,p=Object.fromEntries(u.searchParams);
+export default {scheduled(event,env,ctx){ctx.waitUntil(Promise.all([refreshStripe(env),syncDiscovery(env.DB),new Date(event.scheduledTime).getUTCMinutes()===0 && syncOpenMetrics(env.DB),syncLicensedProfiles(env.DB,env.TRUSTMRR_LICENSED_PROFILE_SLUGS)]))},async fetch(request,env){let u=new URL(request.url),path=u.pathname,p=Object.fromEntries(u.searchParams);
+ if(path.startsWith('/api/stripe/'))return claimApi(request,env);
  if(path.startsWith('/api/discovery/')){
    const domain=decodeURIComponent(path.slice('/api/discovery/'.length));
    const [project,rounds,history]=await env.DB.batch([

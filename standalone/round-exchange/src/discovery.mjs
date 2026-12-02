@@ -128,6 +128,6 @@ export async function syncLicensedProfiles(db, slugs){
     const growth=profile.match(/^- Last 30 days MRR growth: ([+-]?[\d,]+(?:\.\d+)?)%\s*$/m);
     const founder=profile.match(/^- Founder: \[([^\]]+)\]/m)?.[1];
     const number=match=>match?Number(match[1].replaceAll(',','')):null;
-    await db.prepare('UPDATE discovery_projects SET mrr=?,growth=?,metric_date=?,metric_source=?,founder=COALESCE(founder,?),founder_source=COALESCE(founder_source,?) WHERE domain=? AND (metric_date IS NULL OR metric_date<=?)').bind(number(amount),number(growth),stamp,source,founder||null,founder?source:null,domain,stamp).run();
+    await db.prepare('UPDATE discovery_projects SET mrr=?,growth=?,metric_date=?,metric_source=?,founder=COALESCE(founder,?),founder_source=COALESCE(founder_source,?) WHERE domain=? AND NOT EXISTS (SELECT 1 FROM stripe_sources WHERE domain=discovery_projects.domain) AND (metric_date IS NULL OR metric_date<=?)').bind(number(amount),number(growth),stamp,source,founder||null,founder?source:null,domain,stamp).run();
   }
 }

@@ -47,8 +47,8 @@ export async function dashboardRows(now=new Date()){
   return {metric:[domain,name,category,description,url,now.toISOString(),amount,growth,source,date,period],history};
  }));
 }
-export const writeMetric='INSERT INTO discovery_projects(domain,name,category,description,url,added_at,mrr,growth,metric_source,metric_date,growth_period) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET mrr=excluded.mrr,growth=excluded.growth,metric_source=excluded.metric_source,metric_date=excluded.metric_date,growth_period=excluded.growth_period WHERE discovery_projects.metric_date IS NULL OR excluded.metric_date>=discovery_projects.metric_date';
-export const writeHistory='INSERT INTO discovery_mrr_history(domain,period,amount,source,basis) VALUES(?,?,?,?,?) ON CONFLICT(domain,period) DO UPDATE SET amount=excluded.amount,source=excluded.source,basis=excluded.basis';
+export const writeMetric='INSERT INTO discovery_projects(domain,name,category,description,url,added_at,mrr,growth,metric_source,metric_date,growth_period) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET mrr=excluded.mrr,growth=excluded.growth,metric_source=excluded.metric_source,metric_date=excluded.metric_date,growth_period=excluded.growth_period WHERE NOT EXISTS (SELECT 1 FROM stripe_sources WHERE domain=excluded.domain) AND (discovery_projects.metric_date IS NULL OR excluded.metric_date>=discovery_projects.metric_date)';
+export const writeHistory=`INSERT INTO discovery_mrr_history(domain,period,amount,source,basis) VALUES(?,?,?,?,?) ON CONFLICT(domain,period) DO UPDATE SET amount=excluded.amount,source=excluded.source,basis=excluded.basis WHERE discovery_mrr_history.basis<>'Stripe subscriptions'`;
 export async function syncOpenMetrics(db){
  const results=await dashboardRows();
  for(const r of results){if(r.status==='fulfilled')await db.batch([db.prepare(writeMetric).bind(...r.value.metric),...r.value.history.map(point=>db.prepare(writeHistory).bind(...point))]);else console.error('Dashboard refresh:',r.reason.message)}

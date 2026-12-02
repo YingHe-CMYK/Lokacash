@@ -10,3 +10,4 @@ fs.writeFileSync('dist/server/index.js',Object.entries(sources).map(([name,value
 fs.copyFileSync('src/discovery.mjs','dist/server/discovery.mjs');
 
 fs.copyFileSync('src/open-metrics.mjs','dist/server/open-metrics.mjs');
+fs.copyFileSync('src/stripe.mjs','dist/server/stripe.mjs');

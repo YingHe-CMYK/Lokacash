@@ -99,3 +99,18 @@ main#app:not(:has(.ranking-panel)) :focus-visible{outline:2px solid var(--accent
 main#app:not(:has(.ranking-panel)) .table{overflow:auto}main#app td{font-variant-numeric:tabular-nums}
 main#app:not(:has(.ranking-panel)) pre{max-width:100%;overflow:auto}
 @media(max-width:740px){body:has(main) main#app:not(:has(.ranking-panel)){padding:16px 16px 40px}main#app:not(:has(.ranking-panel)) h1{font-size:24px;margin:12px 0 16px}main#app:not(:has(.ranking-panel)) h2{font-size:20px}main#app:not(:has(.ranking-panel)) .panel{padding:14px}}
+#startup-dialog{width:min(638px,96vw);border-radius:12px;font:15px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
+#startup-dialog :is(h2,button,input,label,select,strong){font-family:inherit}
+#startup-dialog .startup-head,#startup-dialog .startup-fields,#startup-dialog .startup-foot{padding:22px 28px}
+#startup-dialog .startup-head h2{font-size:20px}#startup-dialog .startup-fields label{font-weight:500;margin-bottom:22px}
+.provider-select{position:relative}.provider-select b{position:absolute;left:14px;top:50%;transform:translateY(-50%);background:#635bff;color:white;padding:0 5px;border-radius:5px;pointer-events:none}
+#startup-dialog .provider-select select{padding-left:43px;height:50px}
+.key-help,.profile-option{display:block;padding:13px 15px;border:1px solid #ddd;border-radius:10px;background:#fafafa;color:#222;text-decoration:none;margin:-12px 0 27px}.key-help ol{margin:8px 0 0;padding-left:21px;color:#626469}
+#startup-dialog .toggle-line{display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
+#startup-dialog input[role=switch]{appearance:none;position:relative;width:34px;height:20px;padding:0;border:0;border-radius:20px;background:#dedede;cursor:pointer}
+#startup-dialog input[role=switch]:before{content:'';position:absolute;inset:2px auto 2px 2px;width:16px;background:white;border-radius:50%}
+#startup-dialog input[role=switch]:checked{background:#096b60}#startup-dialog input[role=switch]:checked:before{left:16px}
+#startup-dialog .profile-option{margin:24px 0 0;border-style:dashed;background:white} .profile-option p{margin:5px 0;color:#666}
+#startup-dialog button:disabled{background:#8c8c8c;color:white;cursor:default}
+#startup-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:540px){#startup-dialog .startup-head,#startup-dialog .startup-fields,#startup-dialog .startup-foot{padding:16px}}

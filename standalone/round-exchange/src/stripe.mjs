@@ -91,9 +91,11 @@ export async function claimApi(request,env){
  }
  if(u.pathname==='/api/stripe/disconnect'){await env.DB.prepare('DELETE FROM stripe_sources WHERE domain=?').bind(domain).run();return reply({message:'Disconnected. Dated public observations remain visible.'})}
  if(u.pathname!=='/api/stripe/connect')return reply({error:'Unknown action.'},404);
- const {key}=await request.json();
+ const {key,handle}=await request.json();
+ if(handle!==undefined&&(typeof handle!=='string'||!/^[A-Za-z0-9_]{0,15}$/.test(handle)))return reply({error:'Invalid X handle.'},400);
  if(typeof key!=='string'||!/^rk_live_[A-Za-z0-9]{12,256}$/.test(key))return reply({error:'Use a live restricted key with read-only permissions.'},400);
  const amount=await publish(env,domain,key);
+ if(handle!==undefined)await env.DB.prepare('UPDATE discovery_projects SET x_handle=? WHERE domain=?').bind(handle||null,domain).run();
  return reply({message:'Synced. Published MRR: $'+amount.toLocaleString('en-US')});
  }catch(e){return reply({error:/^(Stripe read failed|The Stripe business|This subscription|Only fixed-price)/.test(e.message)?e.message:'Unable to complete verification or sync. No new figures were published.'},422)}
 }

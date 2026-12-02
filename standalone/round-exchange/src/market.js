@@ -255,7 +255,7 @@ async function loadDiscovery(section,full){
  const recent=projects.filter(p=>discoveryDate.format(new Date(p.added_at))===today);
  section.innerHTML='<div class="line"><h2>'+(!full?'New projects':'Project directory')+'</h2>'+(!full?link('new-projects','View all '+projects.length):'')+'</div><p><strong>'+recent.length+' added today</strong> · Beijing time'+(lastCheck?' · Last checked '+new Date(lastCheck).toLocaleString('en-GB',{timeZone:'Asia/Shanghai',hour12:false}):'')+'</p>';
  if(full){const filter=document.createElement('select');filter.setAttribute('aria-label','Project category');filter.add(new Option('All categories',''));for(const cat of new Set(projects.map(p=>p.category)))filter.add(new Option(cat,cat));section.append(filter);const cards=document.createElement('div');cards.className='cards';section.append(cards);const draw=()=>cards.innerHTML=discoveryCards(projects.filter(p=>!filter.value||p.category===filter.value));filter.onchange=draw;draw()}
- else section.insertAdjacentHTML('beforeend','<div class="cards">'+discoveryCards(projects.slice(0,3))+'</div>');
+ else section.insertAdjacentHTML('beforeend',projects.slice(0,5).map(p=>'<a class="arrival" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(p.name)+'</b><small>'+esc(p.category)+'</small></a>').join(''));
  }catch{section.textContent='Project updates are temporarily unavailable.'}
 }
 function discoveryView(){shell('New projects','<section id="discoveryList"></section>'+link('cashflow-market','See open financing rounds'));loadDiscovery(app.querySelector('#discoveryList'),true);app.dataset.surface='acquire'}
@@ -272,7 +272,7 @@ render=function(){
  if(published&&['project','applications'].includes(key)){location.replace('#financing/'+published);return}
  localWorkspaceView();
  if(!key)app.querySelector('.market-nav')?.insertAdjacentHTML('afterbegin',link('cashflow-market','Cash flow market')+link('portfolio','Portfolio'));
- if(!key){const nav=app.querySelector('.market-nav');nav?.insertAdjacentHTML('beforeend',link('new-projects','New projects'));const section=document.createElement('section');if(nav){app.querySelector(".ranking-panel").after(section);loadDiscovery(section,false)}}
+ if(!key){const nav=app.querySelector('.market-nav');nav?.insertAdjacentHTML('beforeend',link('new-projects','New projects'));const section=document.createElement('section');if(nav){const board=app.querySelector('.ranking-panel'),spread=document.createElement('div');spread.className='market-spread';board.before(spread);section.className='arrival-rail';spread.append(board,section);loadDiscovery(section,false)}}
  if(key==='desk')app.querySelector('h1')?.insertAdjacentHTML('afterend',link('portfolio','My portfolio'));
  if(key==='explore')app.querySelector('h1')?.insertAdjacentHTML('afterend',group([['portfolio','Portfolio'],['market-overview','Market overview'],['agent-data','Agent data'],['yield-estimate','Yield calculator']]));
  if(['dashboard','desk'].includes(key))sharedDirectory(key);

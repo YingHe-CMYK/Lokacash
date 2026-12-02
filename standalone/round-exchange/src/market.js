@@ -246,7 +246,7 @@ async function sharedDirectory(key){
  }catch(e){roundMessage(slot,e)}
 }
 const discoveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
-function discoveryCards(projects){return projects.map(p=>'<article class="panel"><small>'+esc(p.category)+' · Added '+discoveryDate.format(new Date(p.added_at))+'</small><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">Official website ↗</a></article>').join('')}
+function discoveryCards(projects){return '<div class="table"><table><thead><tr><th>Company</th><th>Founder</th><th>MRR</th><th>MoM growth</th><th>Added</th></tr></thead><tbody>'+projects.map(p=>'<tr><td><a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(p.name)+'</b> ↗</a><br><small>'+esc(p.description)+'</small></td><td>—</td><td>—</td><td>—</td><td>'+discoveryDate.format(new Date(p.added_at))+'</td></tr>').join('')+'</tbody></table></div><small>— No verified figure or founder on file.</small>'}
 async function loadDiscovery(section,full){
  section.innerHTML='<p>Loading new projects…</p>';
  try{
@@ -254,7 +254,7 @@ async function loadDiscovery(section,full){
  const {projects,today,lastCheck}=await res.json();
  const recent=projects.filter(p=>discoveryDate.format(new Date(p.added_at))===today);
  section.innerHTML='<div class="line"><h2>'+(!full?'New projects':'Project directory')+'</h2>'+(!full?link('new-projects','View all '+projects.length):'')+'</div><p><strong>'+recent.length+' added today</strong> · Beijing time'+(lastCheck?' · Last checked '+new Date(lastCheck).toLocaleString('en-GB',{timeZone:'Asia/Shanghai',hour12:false}):'')+'</p>';
- if(full){const filter=document.createElement('select');filter.setAttribute('aria-label','Project category');filter.add(new Option('All categories',''));for(const cat of new Set(projects.map(p=>p.category)))filter.add(new Option(cat,cat));section.append(filter);const cards=document.createElement('div');cards.className='cards';section.append(cards);const draw=()=>cards.innerHTML=discoveryCards(projects.filter(p=>!filter.value||p.category===filter.value));filter.onchange=draw;draw()}
+ if(full){const filter=document.createElement('select');filter.setAttribute('aria-label','Project category');filter.add(new Option('All categories',''));for(const cat of new Set(projects.map(p=>p.category)))filter.add(new Option(cat,cat));section.append(filter);const cards=document.createElement('div');cards.className='directory-quotes';section.append(cards);const draw=()=>cards.innerHTML=discoveryCards(projects.filter(p=>!filter.value||p.category===filter.value));filter.onchange=draw;draw()}
  else section.insertAdjacentHTML('beforeend',projects.slice(0,5).map(p=>'<a class="arrival" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(p.name)+'</b><small>'+esc(p.category)+'</small></a>').join(''));
  }catch{section.textContent='Project updates are temporarily unavailable.'}
 }

@@ -107,17 +107,30 @@ function marketPage(){
  const number=(name,label)=>'<label>'+label+'<input name="'+name+'" type="number" step="any" placeholder="Any"></label>';
  shell('Businesses for sale',panel('<div class="line"><span>Acquire an operating business</span>'+link('dashboard','Sell startup')+'</div>')+'<form id="marketFilters" class="form panel"><label>Search businesses<input type="search" name="search" placeholder="Company, category or keyword"></label><div class="tiles"><label>Category<select name="sector"><option value="">All categories</option>'+sectors.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label><label>Sort by<select name="order"><option value="multiple">Lowest asking multiple</option><option value="price">Lowest asking price</option><option value="revenue">Highest 30-day revenue</option><option value="mrr">Highest MRR</option><option value="growth">Fastest growth</option></select></label></div><details><summary>More filters</summary><div class="tiles">'+number('budget','Maximum asking price ($)')+number('revenue','Minimum 30-day revenue ($)')+number('mrr','Minimum MRR ($)')+number('growth','Minimum growth (%)')+number('multiple','Maximum multiple')+'<label>Country<select name="country"><option value="">All countries</option>'+countries.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label><input type="checkbox" name="saved"> Saved only</label></div></details><button type="reset">Clear filters</button></form><div id="marketResults"></div>'+footer);
  const form=document.querySelector('#marketFilters'),results=document.querySelector('#marketResults');
- const publicHost=document.createElement('section');results.before(publicHost);let published=[];
- roundApi('sales').then(data=>{published=data.listings;draw()}).catch(()=>{publicHost.textContent='Public listings are temporarily unavailable.'});
-
- function draw(){const v=Object.fromEntries(new FormData(form)), permitted=(val,field,upper)=>!v[field]||(val!=null&&(upper?val<=+v[field]:val>=+v[field]));
- const visible=published.filter(r=>[r.name,r.description,r.sector].join(' ').toLowerCase().includes(v.search.trim().toLowerCase())&&(!v.sector||r.sector===v.sector)&&!v.saved&&!v.country&&!v.growth&&!v.revenue&&!v.multiple&&permitted(r.asking,'budget',true)&&permitted(r.mrr,'mrr',false));
- visible.sort((a,b)=>v.order==='price'?a.asking-b.asking:v.order==='mrr'?b.mrr-a.mrr:0);
- publicHost.innerHTML=visible.length?'<h2>Public listings</h2>'+visible.map(r=>panel(link('sale-listing/'+r.id,r.name)+' · '+esc(r.sector)+'<p>Asking '+fmt(r.asking)+' · Founder-reported MRR '+fmt(r.mrr)+'</p>')).join(''):'';
- let matches=listed.filter(i=>rows()[i].slice(0,3).join(" ").toLowerCase().includes(v.search.trim().toLowerCase())&&(!v.sector||rows()[i][1]===v.sector)&&(!v.country||(i<base.length&&meta(i).country===v.country))&&(!v.saved||get('saved').includes(i))&&permitted(sale(i),'budget',true)&&permitted(last30(i),'revenue')&&permitted(rows()[i][3],'mrr')&&permitted(i<base.length?rows()[i][4]:null,'growth')&&permitted(priceMultiple(i),'multiple',true));
- const order=i=>({multiple:priceMultiple(i)??Infinity,price:sale(i),revenue:-(last30(i)??-1),mrr:-rows()[i][3],growth:-rows()[i][4]})[v.order];
- matches.sort((a,b)=>order(a)-order(b)||a-b);results.innerHTML='<p aria-live="polite">'+matches.length+' '+(matches.length===1?'business':'businesses')+' found</p>'+matches.map(i=>panel('<div class="line">'+company(i)+' <button data-save="'+i+'">'+(get('saved').includes(i)?'Unsave':'Save')+'</button></div><small>'+esc(rows()[i][1])+'</small><p>'+esc(rows()[i][2])+'</p><div class="tiles">'+metric('30-day revenue',moneyOrDash(last30(i)))+metric('MRR',fmt(rows()[i][3]))+metric('MRR growth',i<base.length?rows()[i][4]+'%':'—')+metric('Asking price',fmt(sale(i)))+metric('Asking multiple',priceMultiple(i)==null?'—':priceMultiple(i).toFixed(2)+'×')+'</div>'+link('offer/'+i,'Contact seller'))).join('')}
- form.oninput=draw;form.onreset=()=>setTimeout(draw);form.onsubmit=e=>e.preventDefault();results.onclick=e=>{const button=e.target.closest('[data-save]');if(button){let i=+button.dataset.save,s=get('saved');save('saved',s.includes(i)?s.filter(j=>i!==j):s.concat(i));draw()}};draw();
+ let published=[],loadError=false;
+ roundApi('sales').then(data=>{
+  published=data.listings;
+  for(const sector of [...new Set(published.map(r=>r.sector))].sort()){
+   if(!sectors.includes(sector))form.elements.sector.add(new Option(sector,sector));
+  }
+  draw();
+ }).catch(()=>{loadError=true;draw()});
+ function draw(){
+  const v=Object.fromEntries(new FormData(form)),saved=[...get('saved'),...get('savedSales')],localLinks=obj('publicSale');
+  const publicIds=new Set(published.map(r=>r.id));
+  const inventory=listed.filter(i=>!publicIds.has(localLinks[i])).map(i=>{
+   const r=rows()[i];return {key:i,name:r[0],sector:r[1],description:r[2],price:sale(i),mrr:r[3],revenue:last30(i),multiple:priceMultiple(i),growth:i<base.length?r[4]:null,country:i<base.length?meta(i).country:null,route:'project/'+i,contact:'offer/'+i}
+  });
+  for(const r of published)inventory.push({key:'sale:'+r.id,name:r.name,sector:r.sector,description:r.description,price:r.asking,mrr:r.mrr,route:'sale-listing/'+r.id,contact:'sale-listing/'+r.id});
+  const query=v.search.trim().toLowerCase();
+  const matches=inventory.filter(r=>[r.name,r.sector,r.description].join(' ').toLowerCase().includes(query)&&(!v.sector||v.sector===r.sector)&&(!v.country||v.country===r.country)&&(!v.saved||saved.includes(r.key))&&
+   [['budget','price',true],['revenue','revenue',false],['mrr','mrr',false],['growth','growth',false],['multiple','multiple',true]].every(([field,key,upper])=>!v[field]||(Number.isFinite(r[key])&&(upper?r[key]<=+v[field]:r[key]>=+v[field]))));
+  const direction=['multiple','price'].includes(v.order)?1:-1;
+  matches.sort((a,b)=>Number(Number.isFinite(b[v.order]))-Number(Number.isFinite(a[v.order]))||direction*((a[v.order]||0)-(b[v.order]||0))||a.name.localeCompare(b.name));
+  results.innerHTML='<p aria-live="polite">'+matches.length+' '+(matches.length===1?'business':'businesses')+' found'+(loadError?' · Public listings unavailable':'')+'</p>'+matches.map(r=>panel('<div class="line">'+link(r.route,r.name)+' <button data-save="'+esc(r.key)+'">'+(saved.includes(r.key)?'Unsave':'Save')+'</button></div><small>'+esc(r.sector)+'</small><p>'+esc(r.description)+'</p><div class="tiles">'+metric('30-day revenue',moneyOrDash(r.revenue))+metric('MRR',moneyOrDash(r.mrr))+metric('MRR growth',Number.isFinite(r.growth)?r.growth+'%':'—')+metric('Asking price',fmt(r.price))+metric('Asking multiple',Number.isFinite(r.multiple)?r.multiple.toFixed(2)+'×':'—')+'</div>'+link(r.contact,'Contact seller'))).join('');
+ }
+ form.oninput=draw;form.onreset=()=>setTimeout(draw);form.onsubmit=e=>e.preventDefault();
+ results.onclick=e=>{const btn=e.target.closest('[data-save]');if(!btn)return;const raw=btn.dataset.save,key=raw.startsWith('sale:')?raw:Number(raw),bucket=typeof key==='number'?'saved':'savedSales',saved=get(bucket);save(bucket,saved.includes(key)?saved.filter(k=>k!==key):saved.concat(key));draw()};draw();
 }
 const beforeSecondary=render;
 render=function(){

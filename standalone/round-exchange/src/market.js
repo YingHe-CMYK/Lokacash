@@ -5,7 +5,7 @@ const sections={
 };
 const titles=Object.assign({},...Object.values(sections)), navTo=k=>{location.hash=k}, link=(k,label)=>'<a class="pill" href="#'+esc(k)+'">'+esc(label)+'</a>', ids=()=>rows().map((_,i)=>i);
 const people=['Maya Ellis','Noah Reed','Eli Sun','Amara Ray','Theo West','Mika Rao'],countries=['US','UK','Canada'],stacks=['Python','TypeScript','Go'],channels=['Direct sales','Organic search','Partner network'];
-function meta(i){return {founder:people[i]||'Founder',country:countries[i%3],tech:stacks[i%3],channels:channels[i%3],category:rows()[i][1],model:i%2?'Usage based':'Subscription',loc:8400+i*1250,dr:54-i%9,life:rows()[i][3]*(10+i%5)}}
+function meta(i){return {founder:people[i]||(obj('startupHandles')[i]?'@'+obj('startupHandles')[i]:'Founder'),country:countries[i%3],tech:stacks[i%3],channels:channels[i%3],category:rows()[i][1],model:i%2?'Usage based':'Subscription',loc:8400+i*1250,dr:54-i%9,life:rows()[i][3]*(10+i%5)}}
 function prefs(){return get('profile')[0]||{}}
 function patch(k,v){save('profile',[{...prefs(),[k]:v}])}
 function obj(k){return get(k)[0]||{}}
@@ -92,7 +92,7 @@ render=function(){
 function moneyOrDash(value){return Number.isFinite(value)?fmt(value):'—'}
 function metric(label,value){return '<div><small>'+esc(label)+'</small><p><strong>'+esc(value)+'</strong></p></div>'}
 function portfolioPage(i){
- const r=rows()[i], known=i<base.length, name=known?meta(i).founder:'Founder';
+ const r=rows()[i], known=i<base.length, name=meta(i).founder;
  shell(name,panel('<div class="line"><b>Founder portfolio</b><button id="shareFounder">Copy profile link</button></div><div class="tiles">'+metric('Active startups','1')+metric('Lifetime revenue',moneyOrDash(known?meta(i).life:null))+metric('Combined MRR',fmt(r[3]))+'</div>')+
  '<h2>Companies</h2>'+panel(company(i)+' <small>'+esc(r[1])+'</small><p>'+esc(r[2])+'</p><div class="tiles">'+metric('Last 30 days',moneyOrDash(last30(i)))+metric('MRR',fmt(r[3]))+metric('Lifetime revenue',moneyOrDash(known?meta(i).life:null))+'</div>'+ (sale(i)?link('project/'+i,'For sale · '+fmt(sale(i))):'')+(remaining(i)>0?link('project/'+i,'View financing round'):'') )+footer);
  document.querySelector('#shareFounder').onclick=async e=>{let button=e.currentTarget;try{await navigator.clipboard.writeText(location.href);button.textContent='Link copied'}catch{button.textContent=location.href}};

@@ -78,3 +78,6 @@ header .brand .mark{color:#096b60}
 .startup-head{border-bottom:1px solid #ddd}.startup-head h2{margin:0;font-size:23px}.startup-head p{margin:7px 0 0;color:#59616b}.startup-head button{float:right;font-size:22px;background:transparent;border:0}
 .startup-fields{overflow:auto}.startup-fields label{display:grid;gap:7px;margin-bottom:18px;font-weight:600}.startup-fields :is(select,input,textarea){box-sizing:border-box;width:100%;padding:12px;border:1px solid #d5d8db;border-radius:9px;font:inherit}.startup-fields aside{background:#f6f7f8;border-radius:9px;padding:14px;line-height:1.5}
 .startup-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ddd}.startup-foot button{border-radius:8px;padding:10px 16px}.startup-foot [type=submit]{background:#181818;color:white}
+.rank-cover.exchange-cover>div{width:100%;max-width:none}
+.rank-cover .market-intro{text-align:center}
+.rank-cover.exchange-cover .market-intro p,.rank-cover .market-search{margin-inline:auto}

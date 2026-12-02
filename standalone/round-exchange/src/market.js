@@ -246,7 +246,7 @@ async function sharedDirectory(key){
  }catch(e){roundMessage(slot,e)}
 }
 const discoveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
-function discoveryCards(projects){return '<div class="table"><table><thead><tr><th>Company</th><th>Founder</th><th>MRR</th><th>MoM growth</th><th>Added</th></tr></thead><tbody>'+projects.map(p=>'<tr><td><a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(p.name)+'</b> ↗</a><br><small>'+esc(p.description)+'</small></td><td>'+esc(p.founder||'—')+'</td><td>'+(p.mrr==null?'—':fmt(p.mrr))+'</td><td>'+(p.growth==null?'—':esc(p.growth)+'%')+'</td><td>'+discoveryDate.format(new Date(p.added_at))+'</td></tr>').join('')+'</tbody></table></div><small>— No verified figure or founder on file.</small>'}
+function discoveryCards(projects){return '<div class="table"><table><thead><tr><th>Company</th><th>Founder</th><th>MRR</th><th>MoM growth</th><th>Added</th></tr></thead><tbody>'+projects.map(p=>'<tr><td><a href="#company/'+encodeURIComponent(p.domain)+'"><b>'+esc(p.name)+'</b></a><br><small>'+esc(p.description)+'</small></td><td>'+esc(p.founder||'—')+'</td><td>'+(p.mrr==null?'—':fmt(p.mrr))+'</td><td>'+(p.growth==null?'—':esc(p.growth)+'%')+'</td><td>'+discoveryDate.format(new Date(p.added_at))+'</td></tr>').join('')+'</tbody></table></div><small>— No verified figure or founder on file.</small>'}
 async function loadDiscovery(section,full){
  section.innerHTML='<p>Loading new projects…</p>';
  try{
@@ -258,11 +258,28 @@ async function loadDiscovery(section,full){
  else section.insertAdjacentHTML('beforeend',projects.slice(0,5).map(p=>'<a class="arrival" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(p.name)+'</b><small>'+esc(p.category)+'</small></a>').join(''));
  }catch{section.textContent='Project updates are temporarily unavailable.'}
 }
+async function discoveredCompany(id,route){
+ const host=document.createElement('article');host.className='company-detail';app.replaceChildren(host);delete app.dataset.surface;
+ const back='<a class="crumb" href="#">Markets overview</a>';
+ host.innerHTML=back+'<p>Loading company…</p>';
+ try{
+   const response=await fetch('/api/discovery/'+encodeURIComponent(decodeURIComponent(id||'')));
+   if(!response.ok)throw Error(response.status===404?'Company not found.':'Company details are temporarily unavailable.');
+   const {project:p,rounds}=await response.json();
+   if(location.hash!==route)return;
+   const external=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
+   const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
+   const quote=(label,value,note)=>'<div><small>'+label+'</small><b>'+esc(value)+'</b><span>'+esc(note)+'</span></div>';
+   const asof=p.metric_date?.slice(0,10)||'';
+   host.innerHTML=back+'<header><small>'+esc(p.category)+'</small><h1>'+esc(p.name)+'</h1>'+external(p.url,'Company website')+'</header><div class="quotes">'+quote('Monthly recurring revenue',p.mrr==null?'—':usd(p.mrr),p.mrr==null?'Not disclosed':asof)+quote('MRR growth · MoM',p.growth==null?'—':(p.growth>0?'+':'')+p.growth+'%',p.growth==null?'Not disclosed':p.growth_period||'Rolling 30 days')+quote('Founder',p.founder||'—',p.founder?'':'Not disclosed')+'</div><section class="evidence"><h2>Sources</h2>'+(p.metric_source?'<p>Financial data · '+external(p.metric_source,p.metric_source.includes('linkedin.com/')?'Founder disclosure':'Source dashboard')+' · '+esc(asof)+'</p>':'<p>No published financial figures on file.</p>')+(p.founder_source?'<p>Founder · '+external(p.founder_source,'Source')+'</p>':'')+'<p>Project · '+external(p.url,'Official website')+' · Added '+discoveryDate.format(new Date(p.added_at))+'</p></section>'+ (rounds.length?'<section><h2>Open financing rounds</h2>'+rounds.map(r=>'<p>'+esc(r.name)+' · '+usd(r.available)+' available · '+link('financing/'+r.id,'Apply for allocation')+'</p>').join('')+'</section>':'')+'<section><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section>';
+ }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}
+}
 function discoveryView(){shell('New projects','<section id="discoveryList"></section>'+link('cashflow-market','See open financing rounds'));loadDiscovery(app.querySelector('#discoveryList'),true);app.dataset.surface='acquire'}
 const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
  if(key==='account'||key==='login'){history.replaceState(null,'',location.pathname+location.search);render();return}
+ if(key==='company'){discoveredCompany(id,route);return}
  if(key==='new-projects'){discoveryView();return}
  if(key==='portfolio'){investorPortfolio(route);return}
  if(key==='market-overview'||key==='agent-data'||key==='yield-estimate'){marketTools(key);return}

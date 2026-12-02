@@ -11,11 +11,12 @@ import {syncDiscovery,syncLicensedProfiles,discoveryResponse} from './discovery.
 export default {scheduled(event,env,ctx){ctx.waitUntil(Promise.all([syncDiscovery(env.DB),new Date(event.scheduledTime).getUTCMinutes()===0 && syncOpenMetrics(env.DB),syncLicensedProfiles(env.DB,env.TRUSTMRR_LICENSED_PROFILE_SLUGS)]))},async fetch(request,env){let u=new URL(request.url),path=u.pathname,p=Object.fromEntries(u.searchParams);
  if(path.startsWith('/api/discovery/')){
    const domain=decodeURIComponent(path.slice('/api/discovery/'.length));
-   const [project,rounds]=await env.DB.batch([
+   const [project,rounds,history]=await env.DB.batch([
      env.DB.prepare('SELECT * FROM discovery_projects WHERE domain=?').bind(domain),
-     env.DB.prepare('SELECT r.id,r.name,r.allocation-COALESCE((SELECT SUM(confirmed) FROM subscriptions WHERE round_id=r.id),0) AS available FROM shared_rounds r JOIN discovery_rounds d ON d.round_id=r.id WHERE d.domain=? AND r.listed=1 AND available>0 ORDER BY available DESC,r.id').bind(domain)
+     env.DB.prepare('SELECT r.id,r.name,r.allocation-COALESCE((SELECT SUM(confirmed) FROM subscriptions WHERE round_id=r.id),0) AS available FROM shared_rounds r JOIN discovery_rounds d ON d.round_id=r.id WHERE d.domain=? AND r.listed=1 AND available>0 ORDER BY available DESC,r.id').bind(domain),
+     env.DB.prepare('SELECT period,amount,source,basis FROM discovery_mrr_history WHERE domain=? ORDER BY period').bind(domain)
    ]);
-   return project.results.length?json({project:project.results[0],rounds:rounds.results}):json({error:'Company not found'},404);
+   return project.results.length?json({project:project.results[0],rounds:rounds.results,history:history.results}):json({error:'Company not found'},404);
  }
  if(path==='/api/discovery')return discoveryResponse(env.DB);
 if(path==='/auth-client.js')return new Response(AUTH_CLIENT,{headers:{'Content-Type':'text/javascript'}});

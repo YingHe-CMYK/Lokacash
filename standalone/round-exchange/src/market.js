@@ -265,7 +265,7 @@ async function discoveredCompany(id,route){
  try{
    const response=await fetch('/api/discovery/'+encodeURIComponent(decodeURIComponent(id||'')));
    if(!response.ok)throw Error(response.status===404?'Company not found.':'Company details are temporarily unavailable.');
-   const {project:p,rounds}=await response.json();
+   const {project:p,rounds,history=[]}=await response.json();
    if(location.hash!==route)return;
    const external=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
    const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
@@ -287,7 +287,9 @@ async function discoveredCompany(id,route){
      '<div><small>MRR growth · MoM</small><b class="change-quote '+changeClass+'">'+esc(growth)+'</b>'+(p.growth!=null?'<span>'+esc(period)+'</span>':'')+'</div>'+
      '<div><small>Financial data as of</small><b class="date-quote">'+esc(asof||'Not disclosed')+'</b>'+(p.metric_source?external(p.metric_source,sourceName):'')+'</div></div>'+
      (rounds.length?'<section class="open-rounds"><h2>Open financing rounds</h2>'+rounds.map(r=>'<p>'+esc(r.name)+' · '+usd(r.available)+' available '+link('financing/'+r.id,'Apply for allocation')+'</p>').join('')+'</section>':'')+
-     '<section class="company-about"><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
+     '<section class="mrr-trend"></section><section class="company-about"><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
+   const points=history.length?history:p.mrr!=null&&asof&&p.metric_source?[{period:asof,amount:p.mrr,source:p.metric_source,basis:sourceName}]:[];
+   drawMrrTrend(host.querySelector('.mrr-trend'),points,usd);
  }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}
 }
 function discoveryView(){shell('New projects','<section id="discoveryList"></section>'+link('cashflow-market','See open financing rounds'));loadDiscovery(app.querySelector('#discoveryList'),true);app.dataset.surface='acquire'}
@@ -385,4 +387,37 @@ async function accountView(){
  const projects=drafts.flatMap((r,i)=>published[base.length+i]?[]:[{name:r[0],sector:r[1],description:r[2],mrr:r[3]}]);await roundApi('claim-account',{projects});const keys=Object.keys(localStorage).filter(k=>k.startsWith('loka-market-'));const archive=workspacePrefix+'import-'+Date.now()+'-';for(const k of keys){const v=localStorage.getItem(k),suffix=k.slice('loka-market-'.length);localStorage.setItem(archive+suffix,v);if(localStorage.getItem(workspacePrefix+suffix)===null)localStorage.setItem(workspacePrefix+suffix,v)}for(const k of keys)localStorage.removeItem(k);await accountView()}catch(e){roundMessage(area.querySelector('[role=status]'),e);btn.disabled=false}}}
  const projects=state.archives.flatMap(a=>a.projects);if(projects.length)box.insertAdjacentHTML('beforeend','<h2>Imported draft profiles</h2>'+projects.map(r=>panel('<strong>'+esc(r.name)+'</strong><p>'+esc(r.description)+'</p>'+esc(r.sector)+' · MRR '+fmt(r.mrr))).join(''))
  }catch(e){roundMessage(box,e)}
+}
+
+function drawMrrTrend(section,points,usd){
+ section.innerHTML='<div class="trend-head"><h2>MRR history</h2><div class="trend-ranges" aria-label="Chart range"></div></div>';
+ if(!points.length){section.insertAdjacentHTML('beforeend','<p>No published MRR observations yet.</p>');return}
+ const monthly=points.every(p=>p.period.length===7);
+ const stamp=p=>Date.parse(p.period+(p.period.length===7?'-01':'')+'T00:00:00Z');
+ const ranges=monthly?[['3M',3],['6M',6],['All',0]]:[['7D',7],['30D',30],['90D',90],['All',0]];
+ const plot=document.createElement('div'),info=document.createElement('div');
+ plot.className='trend-plot';info.className='trend-readout';section.append(plot,info);
+ const controls=section.querySelector('.trend-ranges');
+ function show(n){
+   for(const btn of controls.children)btn.setAttribute('aria-pressed',String(Number(btn.value)===n));
+   const now=new Date(),cut=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),monthly?1:now.getUTCDate()));
+   if(monthly)cut.setUTCMonth(cut.getUTCMonth()-n+1);else cut.setUTCDate(cut.getUTCDate()-n+1);
+   const rows=points.filter(p=>!n||stamp(p)>=cut.getTime());
+   if(!rows.length){plot.textContent='No disclosures in this range.';info.replaceChildren();return}
+   const times=rows.map(stamp),values=rows.map(p=>p.amount),lo=Math.min(...values),hi=Math.max(...values),w=Math.max(280,section.clientWidth),left=66,right=w-18;
+   const x=i=>rows.length===1?(left+right)/2:left+(right-left)*(times[i]-times[0])/(times.at(-1)-times[0]);
+   const y=i=>hi===lo?88:152-128*(values[i]-lo)/(hi-lo);
+   const coord=i=>x(i)+','+y(i);
+   const grid=(hi===lo?[lo]:[hi,(lo+hi)/2,lo]).map(v=>{const gy=hi===lo?88:152-128*(v-lo)/(hi-lo);return '<line x1="'+left+'" x2="'+right+'" y1="'+gy+'" y2="'+gy+'" stroke="#eaecef"/><text x="0" y="'+(gy+4)+'">'+usd(v)+'</text>'}).join('');
+   // Connect only consecutive observations in a daily or monthly dashboard series.
+   const segments=rows.slice(1).map((p,k)=>{const prev=rows[k];const next=new Date(times[k]);if(monthly)next.setUTCMonth(next.getUTCMonth()+1);else next.setUTCDate(next.getUTCDate()+1);return p.basis===prev.basis&&p.basis!=='Founder disclosure'&&next.getTime()===times[k+1]?'<path d="M'+coord(k)+' L'+coord(k+1)+'" stroke="#bc8b00" stroke-width="2" fill="none"/>':''}).join('');
+   plot.innerHTML='<svg tabindex="0" role="group" aria-label="MRR chart. Use left and right arrow keys to inspect observations." viewBox="0 0 '+w+' 190">'+grid+segments+rows.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(i)+'" r="'+(rows.length<4?5:3)+'" fill="#a77a00"/>').join('')+'<circle class="selected-dot" r="6" fill="#fcd535" stroke="#181a20" stroke-width="2"/><text x="'+left+'" y="182">'+esc(rows[0].period)+'</text>'+(rows.length>1?'<text text-anchor="end" x="'+right+'" y="182">'+esc(rows.at(-1).period)+'</text>':'')+'</svg>';
+   const svg=plot.firstChild,dot=svg.querySelector('.selected-dot');let index=rows.length-1;
+   function select(i){index=i;const p=rows[i];dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(i));info.innerHTML='<strong>'+esc(p.period)+' · '+usd(p.amount)+'</strong> <a href="'+esc(p.source)+'" target="_blank" rel="noopener noreferrer">'+esc(p.basis)+' ↗</a>'}
+   svg.onpointerdown=e=>{const rect=svg.getBoundingClientRect(),px=(e.clientX-rect.left)*w/rect.width;select(rows.reduce((best,_,i)=>Math.abs(x(i)-px)<Math.abs(x(best)-px)?i:best,0))};
+   svg.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();select(Math.max(0,Math.min(rows.length-1,index+(e.key==='ArrowLeft'?-1:1))))}};
+   select(index);
+ }
+ for(const [name,n] of ranges){const btn=document.createElement('button');btn.textContent=name;btn.value=n;btn.onclick=()=>show(n);controls.append(btn)}
+ show(0);
 }

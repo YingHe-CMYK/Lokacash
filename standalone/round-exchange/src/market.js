@@ -269,9 +269,25 @@ async function discoveredCompany(id,route){
    if(location.hash!==route)return;
    const external=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
    const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
-   const quote=(label,value,note)=>'<div><small>'+label+'</small><b>'+esc(value)+'</b><span>'+esc(note)+'</span></div>';
-   const asof=p.metric_date?.slice(0,10)||'';
-   host.innerHTML=back+'<header><small>'+esc(p.category)+'</small><h1>'+esc(p.name)+'</h1>'+external(p.url,'Company website')+'</header><div class="quotes">'+quote('Monthly recurring revenue',p.mrr==null?'—':usd(p.mrr),p.mrr==null?'Not disclosed':asof)+quote('MRR growth · MoM',p.growth==null?'—':(p.growth>0?'+':'')+p.growth+'%',p.growth==null?'Not disclosed':p.growth_period||'Rolling 30 days')+quote('Founder',p.founder||'—',p.founder?'':'Not disclosed')+'</div><section class="evidence"><h2>Sources</h2>'+(p.metric_source?'<p>Financial data · '+external(p.metric_source,p.metric_source.includes('linkedin.com/')?'Founder disclosure':'Source dashboard')+' · '+esc(asof)+'</p>':'<p>No published financial figures on file.</p>')+(p.founder_source?'<p>Founder · '+external(p.founder_source,'Source')+'</p>':'')+'<p>Project · '+external(p.url,'Official website')+' · Added '+discoveryDate.format(new Date(p.added_at))+'</p></section>'+ (rounds.length?'<section><h2>Open financing rounds</h2>'+rounds.map(r=>'<p>'+esc(r.name)+' · '+usd(r.available)+' available · '+link('financing/'+r.id,'Apply for allocation')+'</p>').join('')+'</section>':'')+'<section><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section>';
+   const asof=p.metric_date?.slice(0,10);
+   const sourceName=p.metric_source?.includes('linkedin.com/')?'Founder disclosure':'Public dashboard';
+   const growth=p.growth==null?'Not disclosed':(p.growth>0?'+':'')+p.growth+'%';
+   const changeClass=p.growth>0?'gain':p.growth<0?'loss':'';
+   const period=(p.growth_period||'Rolling 30 days').split(' · ')[0];
+   const row=(label,value)=>'<div class="source-row"><dt>'+label+'</dt><dd>'+value+'</dd></div>';
+   const sources=[
+     row('Financial data',p.metric_source?external(p.metric_source,sourceName)+' · '+esc(asof||'Date unavailable'):'Not disclosed'),
+     ...(p.growth_period?[row('Growth calculation',esc(p.growth_period))]:[]),
+     ...(p.founder_source?[row('Founder',external(p.founder_source,'Founder source'))]:[]),
+     row('Project',external(p.url,'Official website')+' · Added '+discoveryDate.format(new Date(p.added_at)))
+   ].join('');
+   host.innerHTML=back+
+     '<header class="company-heading"><div><small>'+esc(p.category)+'</small><h1>'+esc(p.name)+'</h1><p>Founder <strong>'+esc(p.founder||'Not disclosed')+'</strong></p></div><div class="official-action">'+external(p.url,'Company website')+'</div></header>'+
+     '<div class="quote-strip"><div><small>Monthly recurring revenue · USD</small><b class="main-quote">'+(p.mrr==null?'Not disclosed':usd(p.mrr))+'</b></div>'+
+     '<div><small>MRR growth · MoM</small><b class="change-quote '+changeClass+'">'+esc(growth)+'</b>'+(p.growth!=null?'<span>'+esc(period)+'</span>':'')+'</div>'+
+     '<div><small>Financial data as of</small><b class="date-quote">'+esc(asof||'Not disclosed')+'</b>'+(p.metric_source?external(p.metric_source,sourceName):'')+'</div></div>'+
+     (rounds.length?'<section class="open-rounds"><h2>Open financing rounds</h2>'+rounds.map(r=>'<p>'+esc(r.name)+' · '+usd(r.available)+' available '+link('financing/'+r.id,'Apply for allocation')+'</p>').join('')+'</section>':'')+
+     '<section class="company-about"><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
  }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}
 }
 function discoveryView(){shell('New projects','<section id="discoveryList"></section>'+link('cashflow-market','See open financing rounds'));loadDiscovery(app.querySelector('#discoveryList'),true);app.dataset.surface='acquire'}

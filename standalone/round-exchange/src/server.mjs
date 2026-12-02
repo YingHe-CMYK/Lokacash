@@ -8,7 +8,8 @@ function tool(name,args){switch(name){case 'discover_startups':return {recent:re
 const names=['discover_startups','get_marketplace_snapshot','list_startups','get_startup','render_startups'];
 export default {async fetch(request,env){let u=new URL(request.url),path=u.pathname,p=Object.fromEntries(u.searchParams);
 if(path==='/auth-client.js')return new Response(AUTH_CLIENT,{headers:{'Content-Type':'text/javascript'}});
-if(path==='/auth/session'||path==='/auth/signout'){
+if(path==='/auth/session')return Response.json({error:'Email sign-in is paused.'},{status:403});
+if(path==='/auth/signout'){
  if(request.method!=='POST'||request.headers.get('Origin')!==u.origin)return new Response('Forbidden',{status:403});
  let cookie='__Host-loka_identity=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0';
  if(path==='/auth/session'){const token=request.headers.get('Authorization')?.replace(/^Bearer /,'');const who=await authenticated(token);if(!who)return new Response('Invalid or expired login',{status:401});cookie='__Host-loka_identity='+token+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age='+Math.max(0,who.exp-Math.floor(Date.now()/1000))}

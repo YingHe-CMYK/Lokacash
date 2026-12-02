@@ -1,7 +1,7 @@
 const sections={
  'Discover':{'directory':'Directory','recent':'Recently added','category':'Categories','country':'Countries','tech':'Technology','channels':'Acquisition channels','special-category':'Business models','stats':'Market statistics','compete':'Compare companies','championship':'Country rankings','loc':'Revenue per line of code','domain-rating':'Domain ratings','revenue-forest':'Revenue forest','revenue-galaxy':'Revenue galaxy','onlymrr':'Revenue cards'},
  'Marketplace':{'acquire':'Businesses for sale','dashboard':'Founder dashboard','saved':'Saved companies','chat':'Deal conversations','legal-docs':'Agreement templates','fees':'Fee calculator','feed':'Founder updates','cofounders':'Find co-founders','tinder-cofounders':'Co-founder shortlist','tinder-mrr':'Company shortlist','game':'Revenue challenge'},
- 'Resources':{'newsletter':'Newsletter & alerts','affiliate':'Referral program','compare':'Compare transaction routes','micro-saas-examples':'Business examples','micro-saas-ideas':'Explore ideas','about':'About Loka','faq':'Frequently asked questions','privacy':'Privacy','terms':'Terms','login':'Profile','dashboard-dev':'API console','mcp':'MCP tools'}
+ 'Resources':{'newsletter':'Newsletter & alerts','affiliate':'Referral program','compare':'Compare transaction routes','micro-saas-examples':'Business examples','micro-saas-ideas':'Explore ideas','about':'About Loka','faq':'Frequently asked questions','privacy':'Privacy','terms':'Terms','dashboard-dev':'API console','mcp':'MCP tools'}
 };
 const titles=Object.assign({},...Object.values(sections)), navTo=k=>{location.hash=k}, link=(k,label)=>'<a class="pill" href="#'+esc(k)+'">'+esc(label)+'</a>', ids=()=>rows().map((_,i)=>i);
 const people=['Maya Ellis','Noah Reed','Eli Sun','Amara Ray','Theo West','Mika Rao'],countries=['US','UK','Canada'],stacks=['Python','TypeScript','Go'],channels=['Direct sales','Organic search','Partner network'];
@@ -42,7 +42,7 @@ render=function(){let route=location.hash.slice(1),[key,id]=route.split('/'),i=N
  else if(key==='saved'){shell(titles[key],directory(get('saved')))}
  else if(key==='acquire'){shell(titles[key],ids().filter(i=>sale(i)>0).map(i=>panel(company(i)+'<p>Asking price '+fmt(sale(i))+' · MRR '+fmt(rows()[i][3])+'</p>'+link('offer/'+i,'Contact seller'))).join('')+link('dashboard','Manage a listing'))}
  else if(key==='offer'){shell('Acquire '+rows()[i][0],panel('<h2>Asking '+fmt(sale(i))+'</h2><form class="form" id="offer"><label>Offer (USD, optional)<input name="sum" type="number" min="1"></label><label>Message to seller<textarea name="msg" required></textarea></label><button>Send inquiry</button></form>'));offer.onsubmit=e=>{e.preventDefault();addMessage(i,'Buyer',offer.msg.value+(offer.sum.value?' · Offer '+fmt(offer.sum.value):''));navTo('chat/'+i)}}
- else if(key==='dashboard'){shell(titles[key],group([['list','Open financing round'],['desk','Manage allocations'],['saved','Watchlist'],['login','Workspace identity']])+ids().map(i=>panel(company(i)+'<p>'+ (obj('claim')[i]?'Selected revenue source · '+esc(obj('claim')[i]):'Operating profile')+'</p>'+link('claim/'+i,'Claim & connect')+link('manage/'+i,'Manage sale')+link('chat/'+i,'Messages'))).join(''))}
+ else if(key==='dashboard'){shell(titles[key],group([['list','Open financing round'],['desk','Manage allocations'],['saved','Watchlist']])+ids().map(i=>panel(company(i)+'<p>'+ (obj('claim')[i]?'Selected revenue source · '+esc(obj('claim')[i]):'Operating profile')+'</p>'+link('claim/'+i,'Claim & connect')+link('manage/'+i,'Manage sale')+link('chat/'+i,'Messages'))).join(''))}
  else if(key==='claim'||key==='manage'){let claim=key==='claim';shell((claim?'Claim ':'Manage sale · ')+rows()[i][0],panel('<form class="form" id="edit"><label>'+(claim?'Select revenue source<select name="v"><option>Stripe</option><option>Whop</option><option>RevenueCat</option><option>Paddle</option><option>Lemon Squeezy</option></select>':'Asking price in USD (0 removes listing)<input name="v" type="number" min="0" required value="'+sale(i)+'">')+'</label><button>Save changes</button></form>'));edit.onsubmit=e=>{e.preventDefault();if(!claim&&!sale(i)&&+edit.v.value>0)setObj('listedAt',i,Date.now());setObj(claim?'claim':'sale',i,claim?edit.v.value:+edit.v.value);navTo('dashboard')}}
  else if(key==='chat'){shell(titles[key],id===undefined?directoryChats():panel(company(i)+get('messages').filter(m=>m.i===i).map(m=>'<p><b>'+esc(m.role)+'</b> · '+esc(m.text)+'</p>').join('')+'<form class="form" id="msg"><label>Reply as<select name="role"><option>Investor</option><option>Founder</option></select></label><label>Message<textarea name="body" required></textarea></label><button>Post reply</button></form>'));if(id!==undefined)msg.onsubmit=e=>{e.preventDefault();addMessage(i,msg.role.value,msg.body.value);render()}}
  else if(key==='feed'){shell(titles[key],panel('<form class="form" id="posting"><label>Company<select name="firm">'+opts()+'</select></label><label>Operating update<textarea name="note" required></textarea></label><button>Post update</button></form>')+latestUpdates().map(updateCard).join(''));posting.onsubmit=e=>{e.preventDefault();save('feed',get('feed').concat({i:+posting.firm.value,note:posting.note.value}));render()}}
@@ -65,7 +65,7 @@ render=function(){let [k,arg]=location.hash.slice(1).split('/');if(['revenue-for
 else if(k==='evidence'){let i=Number(arg)||0,record=obj('access')[i]||'Public';shell('Evidence room',panel(company(i)+'<p>Source category: subscription ledger. Access: '+esc(record)+'.</p>'+(record==='Approved'?'<h3>Disclosure</h3><p>October invoice C-021 · Paid subscription · Renewal confirmed. Customer name redacted.</p>':'<p>Restricted records require issuer approval.</p>')+'<button id="access">'+(record==='Public'?'Request documents':record==='Requested'?'Approve access':'Revoke access')+'</button>'));access.onclick=()=>{setObj('access',i,record==='Public'?'Requested':record==='Requested'?'Approved':'Public');render()}}
 else if(k==='alerts'){shell('Round alerts',panel('<form class="form" id="alertform"><label>Sector<select name="sector">'+[...new Set(rows().map(r=>r[1]))].map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label><label>Minimum open allocation (USD)<input type="number" name="amount" min="0" required value="0"></label><button>Save alert</button></form>')+(prefs().alert?panel('<h2>Matching rounds</h2>'+directory(ids().filter(i=>remaining(i)>0&&remaining(i)>=prefs().alert.amount&&rows()[i][1]===prefs().alert.sector))):''));alertform.onsubmit=e=>{e.preventDefault();patch('alert',{sector:alertform.sector.value,amount:+alertform.amount.value});render()}}
 else if(k==='chat-pin'){shell(titles[k],panel('<form class="form" id="pinForm"><label>Workspace note<textarea name="note" required>'+esc(prefs().pin||'')+'</textarea></label><button>Pin note</button></form>'));pinForm.onsubmit=e=>{e.preventDefault();patch('pin',pinForm.note.value);navTo('chat')}}
-else if(k==='settings'){shell(titles[k],panel('Profile · '+esc(prefs().login||'Guest')+'<p>'+link('login','Edit identity')+link('alerts','Manage alerts')+'</p><button id="theme">Toggle contrast</button>'));theme.onclick=()=>{patch('contrast',!prefs().contrast);render()}}
+else if(k==='settings'){shell(titles[k],panel('Profile · '+esc(prefs().login||'Guest')+'<p>'+link('alerts','Manage alerts')+'</p><button id="theme">Toggle contrast</button>'));theme.onclick=()=>{patch('contrast',!prefs().contrast);render()}}
 else if(k==='reference'){shell(titles[k],'<p>Original public entry points used for the feature inventory. These links open TrustMRR.</p>'+groupExternal())}
 else{standardView();if(k==='project'){let i=Number(arg);if(rows()[i])app.insertAdjacentHTML('beforeend',link('evidence/'+i,'Open evidence room'))}if(k==='chat'&&prefs().pin)app.insertAdjacentHTML('afterbegin',panel('Pinned · '+esc(prefs().pin)));document.body.classList.toggle('contrast',!!prefs().contrast);return}
 document.body.classList.toggle('contrast',!!prefs().contrast);app.insertAdjacentHTML('beforeend',footer);window.scrollTo(0,0)
@@ -248,7 +248,7 @@ async function sharedDirectory(key){
 const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
- if(key==='account'||key==='login'){accountView();return}
+ if(key==='account'||key==='login'){history.replaceState(null,'',location.pathname+location.search);render();return}
  if(key==='portfolio'){investorPortfolio(route);return}
  if(key==='market-overview'||key==='agent-data'||key==='yield-estimate'){marketTools(key);return}
  if(key==='cashflow-market'){cashflowMarket();return}
@@ -259,7 +259,6 @@ render=function(){
  if(!key)app.querySelector('.market-nav')?.insertAdjacentHTML('afterbegin',link('cashflow-market','Cash flow market')+link('portfolio','Portfolio'));
  if(key==='desk')app.querySelector('h1')?.insertAdjacentHTML('afterend',link('portfolio','My portfolio'));
  if(key==='explore')app.querySelector('h1')?.insertAdjacentHTML('afterend',group([['portfolio','Portfolio'],['market-overview','Market overview'],['agent-data','Agent data'],['yield-estimate','Yield calculator']]));
- if(['dashboard','desk',''].includes(key))app.querySelector('h1')?.insertAdjacentHTML('beforebegin',link('account','Account'));
  if(['dashboard','desk'].includes(key))sharedDirectory(key);
  if(key==='round'&&rows()[Number(id)]){const f=app.querySelector('#termsForm'),r=rows()[Number(id)];const message=document.createElement('p');message.setAttribute('role','status');f.append(message);
  f.onsubmit=async e=>{e.preventDefault();const button=f.querySelector('button');button.disabled=true;
@@ -277,7 +276,7 @@ async function cashflowMarket(){
 }
 
 async function investorPortfolio(route){
- shell('Portfolio',link('account','Account')+panel('<button id="maskPortfolio">Hide amounts</button><div id="positions" aria-live="polite">Loading allocations…</div>')+link('cashflow-market','Browse financing rounds'));app.dataset.surface='forms';
+ shell('Portfolio',panel('<button id="maskPortfolio">Hide amounts</button><div id="positions" aria-live="polite">Loading allocations…</div>')+link('cashflow-market','Browse financing rounds'));app.dataset.surface='forms';
  const list=document.querySelector('#positions'),mask=document.querySelector('#maskPortfolio');
  let records=null,hidden=!!prefs().maskPortfolio;
  function draw(){

@@ -22,6 +22,7 @@ async function inspect(input) {
   for(let redirect=0;redirect<4;redirect++){
     const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(9000),headers:{Accept:'text/html'}});
     if(response.status>=300 && response.status<400){await response.body?.cancel();url=publicSite(new URL(response.headers.get('location'),url));continue}
+    if(response.status===429 || response.status>=500 || response.status===403){await response.body?.cancel();throw Error('Retry website')}
     if(!response.ok || !response.headers.get('content-type')?.includes('text/html')){await response.body?.cancel();return}
     const reader=response.body.getReader(), decoder=new TextDecoder();let html='',size=0;
     try{while(size<180000 && !/<\/head>/i.test(html)){const {done,value}=await reader.read();if(done)break;size+=value.length;html+=decoder.decode(value,{stream:true})}}finally{await reader.cancel()}
@@ -41,24 +42,57 @@ async function inspect(input) {
   }
 }
 export async function syncDiscovery(db){
-  const response=await fetch(feed,{signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw Error('Discovery source HTTP '+response.status);
-  const rows=(await response.json()).recentlyAddedStartups;
-  if(!Array.isArray(rows)||!rows.length)throw Error('Invalid source response');
-  const links=[...new Set(rows.filter(r=>r.website&&!r.stealthMode).map(r=>r.website))];
-  const stamp=new Date().toISOString();let failures=0;const writes=[];
-  for(let i=0;i<links.length;i+=4){
-    for(const result of await Promise.allSettled(links.slice(i,i+4).map(inspect))){
-      if(result.status==='rejected'){failures++;continue}
-      const p=result.value;if(!p)continue;
-      writes.push(db.prepare('INSERT INTO discovery_projects(domain,name,category,description,url,added_at) VALUES(?,?,?,?,?,?) ON CONFLICT(domain) DO NOTHING').bind(p.domain,p.name,p.category,p.description,p.url,stamp));
+  const now=Date.now(),stamp=new Date(now).toISOString();
+  const sources=[['TrustMRR',async()=>{
+    const res=await fetch(feed,{signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw Error('Discovery feed '+res.status);
+    const rows=(await res.json()).recentlyAddedStartups;
+    if(!Array.isArray(rows)||!rows.length)throw Error('Empty discovery feed');
+    return rows.filter(r=>r.website&&!r.stealthMode).map(r=>r.website);
+  }]];
+  const board='https://mszmj.com/board/';
+  const checked=await db.prepare("SELECT MAX(checked_at) AS last FROM discovery_checks WHERE candidates<0").first();
+  if(!checked?.last || now-Date.parse(checked.last)>=86400000)sources.push(['闷声赚美金',async()=>{
+    const res=await fetch(board,{signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw Error('Directory '+res.status);
+    const html=await res.text();
+    const domains=[...html.matchAll(/href="\/s\/([a-z0-9.-]+)\/"/gi)].map(m=>'https://mszmj.com/s/'+m[1]+'/');
+    if(!domains.length)throw Error('No directory domains');
+    return domains;
+  }]);
+  const errors=[];
+  for(const [source,read] of sources){
+    try{
+      const urls=[...new Set((await read()).flatMap(v=>{try{return [publicSite(v).href]}catch{return []}}))];
+      if(urls.length)await db.batch(urls.map(url=>db.prepare('INSERT OR IGNORE INTO discovery_queue(url,source) VALUES(?,?)').bind(url,source)));
+      if(source!=='TrustMRR')await db.prepare('INSERT OR IGNORE INTO discovery_checks VALUES(?, -1,0)').bind(stamp).run();
+    }catch(error){errors.push(source+' '+error.message)}
+  }
+  // Reserve work for both feeds. Pending sites survive rotation out of a snapshot.
+  let count=0,failures=0;
+  for(const source of ['TrustMRR','闷声赚美金']){
+    const {results}=await db.prepare('SELECT url,attempts FROM discovery_queue WHERE source=? AND due<=? ORDER BY due,url LIMIT 6').bind(source,now).all();
+    for(const row of results){
+      let due=now+30*86400000;
+      const writes=[];
+      try{
+        let website=row.url;
+        if(source==='闷声赚美金'){
+          const profile=await fetch(row.url,{signal:AbortSignal.timeout(9000)});
+          if(!profile.ok)throw Error('Directory profile unavailable');
+          website=(await profile.text()).match(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>\s*官网/i)?.[1];
+        }
+        const p=website && await inspect(website);
+        if(p)writes.push(db.prepare('INSERT OR IGNORE INTO discovery_projects(domain,name,category,description,url,added_at) VALUES(?,?,?,?,?,?)').bind(p.domain,p.name,p.category,p.description,p.url,stamp));
+      }catch{failures++;due=now+Math.min(86400000,900000*2**Math.min(row.attempts,7))}
+      writes.push(db.prepare('UPDATE discovery_queue SET due=?,attempts=? WHERE url=?').bind(due,due<now+30*86400000?row.attempts+1:0,row.url));
+      await db.batch(writes);count++;
     }
   }
-  if(failures===links.length && links.length)throw Error('Official websites unavailable');
-  writes.push(db.prepare('INSERT INTO discovery_checks(checked_at,candidates,errors) VALUES(?,?,?)').bind(stamp,links.length,failures));
-  await db.batch(writes);
+  if(errors.length)throw Error(errors.join(', '));
+  await db.prepare('INSERT OR REPLACE INTO discovery_checks VALUES(?,?,?)').bind(new Date().toISOString(),count,failures).run();
 }
 export async function discoveryResponse(db){
-  const [projects,checks]=await db.batch([db.prepare('SELECT name,category,description,url,added_at FROM discovery_projects ORDER BY added_at DESC,name COLLATE NOCASE'),db.prepare('SELECT * FROM discovery_checks ORDER BY checked_at DESC LIMIT 1')]);
+  const [projects,checks]=await db.batch([db.prepare('SELECT name,category,description,url,added_at FROM discovery_projects ORDER BY added_at DESC,name COLLATE NOCASE'),db.prepare('SELECT * FROM discovery_checks WHERE candidates>=0 ORDER BY checked_at DESC LIMIT 1')]);
   return Response.json({projects:projects.results,today:localDay(Date.now()),lastCheck:checks.results[0]?.checked_at||null},{headers:{'Cache-Control':'no-store'}});
 }

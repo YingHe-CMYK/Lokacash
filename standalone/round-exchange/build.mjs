@@ -3,7 +3,7 @@ import {build} from 'esbuild';
 const read=p=>fs.readFileSync(p,'utf8');
 const client=await build({entryPoints:['src/privy-client.mjs'],bundle:true,minify:true,write:false,format:'esm'});
 fs.mkdirSync('dist/server',{recursive:true});
-const sources={HTML:read('src/index.html'),SCRIPT:read('src/market.js'),AUTH_CLIENT:client.outputFiles[0].text};
+const sources={HTML:read('src/index.html').replace('RANKING_COVER_DATA',fs.readFileSync('src/ranking-cover.webp').toString('base64')),SCRIPT:read('src/market.js'),AUTH_CLIENT:client.outputFiles[0].text};
 fs.writeFileSync('dist/server/index.js',Object.entries(sources).map(([name,value])=>'const '+name+'='+JSON.stringify(value)+';').join('\n')+'\n'+read('src/server.mjs'));
 
 fs.copyFileSync('src/discovery.mjs','dist/server/discovery.mjs');

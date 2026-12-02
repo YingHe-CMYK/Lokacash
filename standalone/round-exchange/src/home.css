@@ -71,3 +71,10 @@ header .brand .mark{color:#096b60}
 .rank-cover .market-search{display:flex;align-items:stretch;gap:10px;margin:18px 0 8px;max-width:760px}
 .market-search input{min-width:0;flex:1;height:46px;border:1px solid #cdd1d6;border-radius:8px;padding:0 14px;background:white;color:#181a20;font:inherit}
 .rank-cover.exchange-cover .market-search a{display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:0 16px;background:#181818;color:white;border-radius:8px;font-weight:600;text-decoration:none}
+#startup-dialog{box-sizing:border-box;width:min(550px,94vw);max-height:90dvh;border:1px solid #d8dbde;border-radius:14px;padding:0;color:#181818;background:white;box-shadow:0 20px 64px #0002}
+#startup-dialog::backdrop{background:#18181880}
+#startup-dialog form{display:flex;flex-direction:column;max-height:88dvh;margin:0}
+.startup-head,.startup-fields,.startup-foot{padding:20px 24px}
+.startup-head{border-bottom:1px solid #ddd}.startup-head h2{margin:0;font-size:23px}.startup-head p{margin:7px 0 0;color:#59616b}.startup-head button{float:right;font-size:22px;background:transparent;border:0}
+.startup-fields{overflow:auto}.startup-fields label{display:grid;gap:7px;margin-bottom:18px;font-weight:600}.startup-fields :is(select,input,textarea){box-sizing:border-box;width:100%;padding:12px;border:1px solid #d5d8db;border-radius:9px;font:inherit}.startup-fields aside{background:#f6f7f8;border-radius:9px;padding:14px;line-height:1.5}
+.startup-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ddd}.startup-foot button{border-radius:8px;padding:10px 16px}.startup-foot [type=submit]{background:#181818;color:white}

@@ -438,3 +438,27 @@ function drawMrrTrend(section,points,usd){
  for(const [name,n] of ranges){const btn=document.createElement('button');btn.textContent=name;btn.value=n;btn.onclick=()=>show(n);controls.append(btn)}
  show(0);
 }
+
+function openStartupDialog(){
+ if(document.querySelector('#startup-dialog'))return;
+ const dialog=document.createElement('dialog');
+ dialog.id='startup-dialog';dialog.setAttribute('aria-labelledby','startup-title');
+ dialog.innerHTML='<form><div class="startup-head"><button type="button" aria-label="Close dialog">×</button><h2 id="startup-title">Add your startup</h2><p>Share your startup’s revenue on Loka.</p></div><div class="startup-fields"><label>Choose your revenue source<select name="provider"><option value="stripe">Stripe</option><option value="manual">Founder disclosure</option></select></label><div data-stripe><label>1. Company domain<input name="domain" placeholder="yourcompany.com" required></label><aside>Verify your company domain before connecting a read-only Stripe key. <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener">Open Stripe ↗</a></aside></div><div data-manual hidden><label>Startup name<input name="company" maxlength="100"></label><label>Category<input name="sector" maxlength="80"></label><label>What does your business do?<textarea name="description" maxlength="350"></textarea></label><label>Monthly recurring revenue (USD)<input name="mrr" type="number" min="0" step="0.01"></label></div><p role="status"></p></div><div class="startup-foot"><button type="button" data-cancel>Cancel</button><button type="submit">Continue to verification</button></div></form>';
+ document.body.append(dialog);const form=dialog.querySelector('form'),f=form.elements,status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]');
+ const close=()=>dialog.close();
+ dialog.querySelector('[aria-label="Close dialog"]').onclick=close;dialog.querySelector('[data-cancel]').onclick=close;
+ dialog.onclose=()=>dialog.remove();dialog.onclick=e=>{if(e.target===dialog)close()};
+ f.provider.onchange=()=>{const stripe=f.provider.value==='stripe';form.querySelector('[data-stripe]').hidden=!stripe;form.querySelector('[data-manual]').hidden=stripe;f.domain.required=stripe;for(const name of ['company','sector','description','mrr'])f[name].required=!stripe;submit.textContent=stripe?'Continue to verification':'Add startup';status.textContent=''};
+ form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{
+ if(f.provider.value==='stripe'){
+ const domain=new URL('https://'+f.domain.value.trim().replace(/^https?:\/\//i,'')).hostname.toLowerCase().replace(/^www\./,'');
+ const response=await fetch('/api/discovery/'+encodeURIComponent(domain));
+ if(response.status===404)throw Error('This domain is not in the directory yet. Choose Founder disclosure to create a startup profile.');
+ if(!response.ok)throw Error('Unable to load company. Please try again.');
+ if(!dialog.open)return;close();location.hash='company/'+encodeURIComponent(domain);
+ const observer=new MutationObserver(()=>{const box=app.querySelector('.source-panel details');if(box){observer.disconnect();box.open=true;box.scrollIntoView({block:'center'})}});observer.observe(app,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),10000);
+ }else{const a=get('rounds');a.push([f.company.value.trim(),f.sector.value.trim(),f.description.value.trim(),Number(f.mrr.value),0,0,0]);save('rounds',a);close();navTo('claim/'+(base.length+a.length-1))}
+ }catch(err){status.textContent=err.message}finally{submit.disabled=false}};
+ dialog.showModal();
+}
+document.addEventListener('click',e=>{if(e.target.closest('a[href="#add-startup"]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openStartupDialog()}});

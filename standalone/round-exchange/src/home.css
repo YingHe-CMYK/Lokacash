@@ -66,3 +66,8 @@ header .brand .mark{color:#096b60}
 .rank-cover.exchange-cover .market-intro p{max-width:76ch;margin:6px 0;color:var(--fg);line-height:1.55}
 .rank-cover.exchange-cover .market-intro a{display:inline;white-space:normal;background:transparent;color:inherit;padding:0;text-decoration:underline;text-underline-offset:3px;font:inherit}
 @media(max-width:740px){.rank-cover.exchange-cover>div{flex-wrap:wrap;gap:10px}.market-intro{width:100%}}
+
+.rank-cover.exchange-cover>div{display:block}
+.rank-cover .market-search{display:flex;align-items:stretch;gap:10px;margin:18px 0 8px;max-width:760px}
+.market-search input{min-width:0;flex:1;height:46px;border:1px solid #cdd1d6;border-radius:8px;padding:0 14px;background:white;color:#181a20;font:inherit}
+.rank-cover.exchange-cover .market-search a{display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:0 16px;background:#181818;color:white;border-radius:8px;font-weight:600;text-decoration:none}

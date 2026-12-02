@@ -3,16 +3,16 @@
 @font-face{font-family:Loka Plex;src:url(data:font/woff2;base64,PLEX_600) format("woff2");font-weight:600 900;font-display:swap}
 
 body:has(.ranking-panel,.company-detail){
- --fg:#181a20;--muted:#707a8a;--line:#eaecef;--wash:#f5f5f5;--gold:#fcd535;
+ --fg:#181a20;--muted:#707a8a;--line:#eaecef;--wash:#f5f5f5;--accent:#096b60;
  background:#fff;color:var(--fg);font:400 14px/1.5 "Loka Plex",Arial,sans-serif
 }
 body:has(.ranking-panel,.company-detail) :is(h1,h2,h3,b,strong,button,input,select,small,.brand,.tag,.icon,.name,.pill,th,td){font-family:inherit;letter-spacing:normal}
 body:has(.ranking-panel,.company-detail) :is(h1,h2,h3,b,strong,.name){font-weight:600}
 body:has(.ranking-panel,.company-detail) nav{height:64px;max-width:none;padding-inline:32px}
 body:has(.ranking-panel,.company-detail) .brand{font-size:25px;letter-spacing:-1px}
-body:has(.ranking-panel,.company-detail) .mark{color:#c99400}
+body:has(.ranking-panel,.company-detail) .mark{color:#096b60}
 body:has(.ranking-panel,.company-detail) .navlinks button,.rank-cover.exchange-cover a{min-height:34px;padding:6px 13px;border:0;border-radius:8px;background:var(--wash);color:var(--fg);font-weight:500}
-body:has(.ranking-panel,.company-detail) .navlinks .primary,.rank-cover.exchange-cover a{background:var(--gold)}
+body:has(.ranking-panel,.company-detail) .navlinks .primary,.rank-cover.exchange-cover a{background:var(--accent)}
 body:has(.ranking-panel,.company-detail) .navlinks button:hover,.rank-cover.exchange-cover a:hover{box-shadow:none;filter:brightness(.95)}
 main:has(.ranking-panel){max-width:1280px;padding:32px 32px 64px}
 .rank-cover.exchange-cover{padding:0;background:none;border-radius:0;color:var(--fg);overflow:visible}
@@ -20,7 +20,7 @@ main:has(.ranking-panel){max-width:1280px;padding:32px 32px 64px}
 .rank-cover.exchange-cover h1{font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.6px}
 main:has(.ranking-panel) .market-nav{gap:24px;justify-content:flex-start;border-bottom:1px solid var(--line);padding:0;margin:12px 0 20px}
 main:has(.ranking-panel) .market-nav :is(button,a){border-radius:0;background:none;padding:10px 0;font-size:14px;font-weight:500;color:var(--muted)}
-main:has(.ranking-panel) .market-nav .current-rank{color:var(--fg);box-shadow:inset 0 -3px var(--gold)}
+main:has(.ranking-panel) .market-nav .current-rank{color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
 .market-highlights{gap:16px}.market-highlights article{padding:16px 20px;border-color:var(--line);border-radius:16px}
 .highlight-title{margin:0 0 8px}.highlight-title strong{font-size:16px;line-height:24px}.highlight-title :is(a,button){font:500 12px/16px "Loka Plex",Arial,sans-serif;color:var(--muted)}
 .highlight-row{height:32px;padding:0;font-size:14px}.highlight-row b{font-weight:500}
@@ -35,7 +35,7 @@ main:has(.ranking-panel) :is(.panel,.card,.listing-card){border:1px solid var(--
 main:has(.ranking-panel) :is(.card,.listing-card):hover{background:#fafafa;border-color:#c9cdd3}
 main:has(.ranking-panel) :is(.pill,.tag){color:var(--fg);background:var(--wash);border-color:var(--line)}
 main:has(.ranking-panel) :is(.pill,a.link,.home-foot a){color:var(--fg)}
-main:has(.ranking-panel) :is(a,button,input,select):focus-visible{outline:2px solid #ae8200;outline-offset:3px}
+main:has(.ranking-panel) :is(a,button,input,select):focus-visible{outline:2px solid #087b70;outline-offset:3px}
 @media(max-width:740px){
  body:has(.ranking-panel,.company-detail) nav{height:56px;padding-inline:16px}main:has(.ranking-panel){padding:20px 16px 40px}
  .rank-cover.exchange-cover h1{font-size:24px;line-height:32px}.rank-cover.exchange-cover a{font-size:12px}
@@ -52,9 +52,12 @@ main:has(.company-detail){max-width:1280px;padding:24px 32px 64px}
 .company-detail .company-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:24px 0}
 .company-heading h1{margin:2px 0;font-size:36px;line-height:44px}.company-heading p{margin:0;color:var(--muted)}.company-heading strong{margin-left:6px;color:var(--fg)}
 .official-action a,.open-rounds a{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border-radius:8px;background:var(--wash);color:var(--fg);text-decoration:none;font-weight:500}
-.open-rounds a{background:var(--gold)}.official-action a:hover,.open-rounds a:hover{filter:brightness(.95)}
+.open-rounds a{background:var(--accent)}.official-action a:hover,.open-rounds a:hover{filter:brightness(.95)}
 .quote-strip{display:grid;grid-template-columns:1.15fr 1fr 1fr;border-block:1px solid var(--line);padding:22px 0;gap:24px;font-variant-numeric:tabular-nums}
 .company-detail small,.quote-strip span,.quote-strip a{color:var(--muted);font-size:13px}.quote-strip b,.quote-strip span{display:block}.main-quote{font-size:40px;line-height:1.25}.change-quote,.date-quote{font-size:24px;line-height:32px}.gain{color:#087e59}.loss{color:#c53750}
 .company-detail section{margin-top:28px}.company-detail h2{font:600 22px/30px "Loka Plex",Arial,sans-serif;margin:0 0 12px}.company-about p{max-width:78ch}.source-panel dl{margin:0}.source-row{display:grid;grid-template-columns:180px 1fr;padding:10px 0;border-bottom:1px solid var(--line)}.source-row dt{color:var(--muted)}.source-row dd{margin:0}.source-row a{color:var(--fg)}
 @media(max-width:740px){main:has(.company-detail){padding:16px}.company-detail .company-heading{margin:16px 0;align-items:flex-start}.company-heading h1{font-size:28px;line-height:36px;overflow-wrap:anywhere}.official-action a{min-height:40px;padding:8px;white-space:nowrap;font-size:12px}.quote-strip{grid-template-columns:1fr 1fr;gap:14px;padding:16px 0}.quote-strip>div:first-child{grid-column:1/-1}.main-quote{font-size:34px}.change-quote,.date-quote{font-size:18px;line-height:26px}.source-row{grid-template-columns:minmax(94px,30%) 1fr;gap:8px}.company-detail section{margin-top:20px}}
 .company-detail .mrr-trend{border-block:1px solid var(--line);padding:18px 0}.trend-head,.trend-readout{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.trend-head h2{margin:0}.trend-ranges button{border:0;background:transparent;padding:8px 12px;font-size:13px}.trend-ranges button[aria-pressed=true]{background:var(--wash);font-weight:600}.trend-plot{margin:12px 0}.trend-plot svg{display:block;width:100%;cursor:crosshair}.trend-plot text{font:11px "Loka Plex",Arial,sans-serif;fill:#626d7b}.trend-readout{justify-content:flex-start;gap:16px;font-variant-numeric:tabular-nums}.trend-readout a{color:var(--muted)}
+
+body:has(.ranking-panel,.company-detail) .navlinks .primary,.rank-cover.exchange-cover a,.open-rounds a{color:#fff}
+header .brand .mark{color:#096b60}

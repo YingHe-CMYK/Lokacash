@@ -17,7 +17,7 @@ function identity(url) {
 function clean(s) {
   return (s||'').replace(/<[^>]*>/g,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g,' ').trim();
 }
-async function inspect(input) {
+export async function inspect(input) {
   let url=publicSite(input);
   for(let redirect=0;redirect<4;redirect++){
     const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(9000),headers:{Accept:'text/html'}});

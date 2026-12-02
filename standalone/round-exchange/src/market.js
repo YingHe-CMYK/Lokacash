@@ -270,7 +270,7 @@ async function discoveredCompany(id,route){
    const external=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
    const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
    const asof=p.metric_date?.slice(0,10);
-   const sourceName=p.metric_source?.includes('linkedin.com/')?'Founder disclosure':'Public dashboard';
+   const sourceName=/linkedin\.com\/|ycombinator\.com\/launches\//.test(p.metric_source)?'Founder disclosure':'Public dashboard';
    const growth=p.growth==null?'Not disclosed':(p.growth>0?'+':'')+p.growth+'%';
    const changeClass=p.growth>0?'gain':p.growth<0?'loss':'';
    const period=(p.growth_period||'Rolling 30 days').split(' · ')[0];
@@ -278,7 +278,7 @@ async function discoveredCompany(id,route){
    const sources=[
      row('Financial data',p.metric_source?external(p.metric_source,sourceName)+' · '+esc(asof||'Date unavailable'):'Not disclosed'),
      ...(p.growth_period?[row('Growth calculation',esc(p.growth_period))]:[]),
-     ...(p.founder_source?[row('Founder',external(p.founder_source,'Founder source'))]:[]),
+     ...(p.founder_source?[row('Founder',external(p.founder_source,'Founder source')+(p.founder_checked_at?' · Checked '+esc(p.founder_checked_at):''))]:[]),
      row('Project',external(p.url,'Official website')+' · Added '+discoveryDate.format(new Date(p.added_at)))
    ].join('');
    host.innerHTML=back+

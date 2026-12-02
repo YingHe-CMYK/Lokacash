@@ -96,7 +96,7 @@ export async function syncDiscovery(db){
         }
         const p=website && await inspect(website);
         if(p){
-          writes.push(db.prepare('INSERT INTO discovery_projects(domain,name,category,description,url,added_at,founder,founder_source) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET founder=COALESCE(excluded.founder,discovery_projects.founder),founder_source=COALESCE(excluded.founder_source,discovery_projects.founder_source)').bind(p.domain,p.name,p.category,p.description,p.url,stamp,p.founder,p.founder?p.url:null));
+          writes.push(db.prepare('INSERT INTO discovery_projects(domain,name,category,description,url,added_at,founder,founder_source) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET founder=COALESCE(discovery_projects.founder,excluded.founder),founder_source=COALESCE(discovery_projects.founder_source,excluded.founder_source)').bind(p.domain,p.name,p.category,p.description,p.url,stamp,p.founder,p.founder?p.url:null));
         }
       }catch{failures++;due=now+Math.min(86400000,900000*2**Math.min(row.attempts,7))}
       writes.push(db.prepare('UPDATE discovery_queue SET due=?,attempts=? WHERE url=?').bind(due,due<now+30*86400000?row.attempts+1:0,row.url));

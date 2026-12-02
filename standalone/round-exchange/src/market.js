@@ -380,7 +380,7 @@ async function discoveredCompany(id,route){
    drawMrrTrend(host.querySelector('.mrr-trend'),points,usd);
  }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}
 }
-async function publicResearchPage(key){
+async function publicResearchPage(key,category){
  shell(titles[key],'<section id="researchResults" aria-live="polite">Loading companies…</section>');
  const host=app.querySelector('#researchResults');
  try{
@@ -389,6 +389,16 @@ async function publicResearchPage(key){
   const ranked=projects.filter(p=>Number.isFinite(p.mrr)).sort((a,b)=>b.mrr-a.mrr||a.name.localeCompare(b.name));
   const anchor=p=>link('company/'+encodeURIComponent(p.domain),p.name);
   const card=p=>panel('<div class="line">'+anchor(p)+'<strong>'+moneyOrDash(p.mrr)+'</strong></div><p>'+esc(p.category)+' · '+esc(p.founder||'Founder not disclosed')+'</p><small>'+esc(p.metric_date?'MRR as of '+p.metric_date.slice(0,10):'MRR not disclosed')+'</small>');
+  if(key==='onlymrr'){host.innerHTML=ranked.map(card).join('')||'No published MRR figures.';return}
+  if(key==='revenue-forest'||key==='revenue-galaxy'){
+   const sky=key==='revenue-galaxy',max=ranked[0]?.mrr||1;
+   host.innerHTML='<p>Size reflects disclosed monthly recurring revenue in USD.</p><div class="scene '+(sky?'sky':'wood')+'">'+ranked.map(p=>'<a class="glyph" href="#company/'+encodeURIComponent(p.domain)+'"><span aria-hidden="true" style="font-size:'+Math.round(18+Math.sqrt(p.mrr/max)*42)+'px">'+(sky?'●':'♠')+'</span>'+esc(p.name)+' · '+fmt(p.mrr)+'</a>').join('')+'</div>';return;
+  }
+  if(key==='category'){
+   const groups=[...new Set(projects.map(p=>p.category))].sort();
+   const current=category?decodeURIComponent(category):'';
+   host.innerHTML=group(groups.map(c=>['category/'+encodeURIComponent(c),c+' ('+projects.filter(p=>p.category===c).length+')']))+(current?'<h2>'+esc(current)+'</h2>'+projects.filter(p=>p.category===current).map(card).join(''):'');return;
+  }
   if(key==='stats'){
    host.innerHTML='<div class="tiles">'+metric('Companies in the directory',String(projects.length))+metric('Companies with disclosed MRR',String(ranked.length))+metric('Companies with reported growth',String(projects.filter(p=>Number.isFinite(p.growth)).length))+'</div><h2>Disclosed monthly recurring revenue</h2>'+ranked.map(card).join('');return;
   }
@@ -411,7 +421,7 @@ const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
  if(key==='account'||key==='login'){history.replaceState(null,'',location.pathname+location.search);render();return}
- if(['stats','compete','directory','recent'].includes(key)){publicResearchPage(key);return}
+ if(['stats','compete','directory','recent','category','onlymrr','revenue-forest','revenue-galaxy'].includes(key)){publicResearchPage(key,id);return}
  if(key==='sale-listing'){salePage(id);return}
  if(key==='company'){discoveredCompany(id,route);return}
  if(key==='new-projects'){discoveryView();return}

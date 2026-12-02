@@ -32,10 +32,10 @@ function homeBottom(){
 }
 const classic=render;
 render=function(){let route=location.hash.slice(1),[key,id]=route.split('/'),i=Number(id)||0;
- if(!route||key==='desk'||key==='list'||key==='project'){classic();if(key==='project'&&rows()[i]){let m=meta(i);app.querySelector('footer').insertAdjacentHTML('beforebegin',panel('<div class="line">'+link('founder/'+i,m.founder)+'<div><button id="watch">'+(get('saved').includes(i)?'Unsave':'Save company')+'</button> <button id="share">Copy profile link</button></div></div><p>'+esc(m.country)+' · '+esc(m.tech)+' · '+esc(m.channels)+'</p><div class="tiles">'+link('chat/'+i,'Contact founder')+link('claim/'+i,'Claim / connect revenue')+(sale(i)?link('offer/'+i,'View acquisition · '+fmt(sale(i))):'')+'</div>'));watch.onclick=()=>toggle('saved',i);share.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);share.textContent='Link copied'}catch{share.textContent=location.href}}}if(!route)app.querySelector('footer').insertAdjacentHTML('beforebegin',homeBottom());return}
+ if(!route||key==='desk'||key==='list'||key==='project'){classic();if(key==='project'&&rows()[i]){let m=meta(i);app.querySelector('footer').insertAdjacentHTML('beforebegin',panel('<div class="line">'+link('founder/'+i,m.founder)+'<div><button id="watch">'+(get('saved').includes(i)?'Unsave':'Save company')+'</button> <button id="share">Copy profile link</button></div></div><div class="tiles">'+link('chat/'+i,'Contact founder')+link('claim/'+i,'Claim / connect revenue')+(sale(i)?link('offer/'+i,'View acquisition · '+fmt(sale(i))):'')+'</div>'));watch.onclick=()=>toggle('saved',i);share.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);share.textContent='Link copied'}catch{share.textContent=location.href}}}if(!route)app.querySelector('footer').insertAdjacentHTML('beforebegin',homeBottom());return}
  if(key==='explore'){shell('Explore Loka',Object.entries(sections).map(([h,v])=>'<section><h2>'+h+'</h2>'+group(Object.entries(v))+'</section>').join(''))}
  else if(key==='championship'){let by=new Map();for(let j of ids()){let country=meta(j).country;let members=by.get(country)||[];members.push(j);by.set(country,members)}let total=members=>members.reduce((sum,j)=>sum+meta(j).life,0);let ranked=[...by].sort((a,b)=>total(b[1])-total(a[1])||a[0].localeCompare(b[0]));shell('Country rankings',panel('Ranked by combined lifetime revenue.')+ranked.filter(([c])=>!id||c===id).map(([c,members])=>panel(link('championship/'+c,c)+' · '+fmt(total(members))+' lifetime revenue · '+members.length+' companies'+directory(members.sort((a,b)=>meta(b).life-meta(a).life)))).join(''))}
- else if(['directory','recent','category','country','tech','channels','special-category','championship','micro-saas-examples'].includes(key)){let f=({'special-category':'model',championship:'country'})[key]||key;let grouped=['category','country','tech','channels','model'].includes(f);let a=ids(),val=id?decodeURIComponent(id):'';if(key==='recent')a.reverse();if(grouped&&val)a=a.filter(i=>meta(i)[f]===val);shell(titles[key],(grouped?group([...new Set(ids().map(i=>meta(i)[f]))].map(v=>[key+'/'+encodeURIComponent(v),v+(key==='championship'?' · '+fmt(rows().reduce((s,r,i)=>s+(meta(i).country===v?r[3]:0),0)):'')])):'')+directory(a,grouped?f:'category'))}
+ else if(['directory','recent','category','country','championship','micro-saas-examples'].includes(key)){let f=({'special-category':'model',championship:'country'})[key]||key;let grouped=['category','country','tech','channels','model'].includes(f);let a=ids(),val=id?decodeURIComponent(id):'';if(key==='recent')a.reverse();if(grouped&&val)a=a.filter(i=>meta(i)[f]===val);shell(titles[key],(grouped?group([...new Set(ids().map(i=>meta(i)[f]))].map(v=>[key+'/'+encodeURIComponent(v),v+(key==='championship'?' · '+fmt(rows().reduce((s,r,i)=>s+(meta(i).country===v?r[3]:0),0)):'')])):'')+directory(a,grouped?f:'category'))}
  else if(key==='founder'){let m=meta(i);shell(m.founder,panel('Portfolio · '+esc(m.country))+directory(ids().filter(j=>meta(j).founder===m.founder)))}
  else if(key==='loc'||key==='domain-rating'){const detail=key==='loc'?'A ranking requires published revenue and a dated line count for the same product.':'A ranking requires a dated domain score from the rating provider.';shell(titles[key],panel('<h2>No verified rankings yet</h2><p>'+detail+'</p>'+link('directory','Browse companies')))}
  else if(key==='compete'){shell(titles[key],panel('<label>First company <select id="first">'+opts()+'</select></label> <label>Second company <select id="second">'+opts()+'</select></label><div id="comparison"></div>'));second.selectedIndex=1;function cmp(){comparison.innerHTML=[+first.value,+second.value].map(i=>panel(company(i)+'<p>MRR '+fmt(rows()[i][3])+' · Growth '+rows()[i][4]+'% · Open allocation '+fmt(remaining(i))+'</p>')).join('')}first.onchange=second.onchange=cmp;cmp()}
@@ -109,7 +109,7 @@ function portfolioPage(i){
 function enrichProject(i){
  const r=rows()[i], known=i<base.length, m=meta(i), notes=latestUpdates().filter(u=>u.i===i);
  const section=app.querySelector('footer');
- section.insertAdjacentHTML('beforebegin','<section><h2>Revenue snapshot</h2>'+panel('<div class="tiles">'+metric('Revenue · last 30 days',moneyOrDash(last30(i)))+metric('Lifetime revenue',moneyOrDash(known?m.life:null))+metric('MRR growth',known?r[4]+'%':'—')+'</div><p>Revenue source · '+esc(obj('claim')[i]|| (known?'Operating profile':'Founder submission'))+'</p>')+'<h2>Startup insights</h2>'+panel('<p>'+esc(r[2])+'</p><div class="tiles">'+link('category/'+encodeURIComponent(r[1]),r[1])+(known?link('special-category/'+encodeURIComponent(m.model),m.model)+link('tech/'+m.tech,m.tech)+link('channels/'+encodeURIComponent(m.channels),m.channels)+link('country/'+m.country,m.country):'')+'</div>')+(notes.length?'<h2>Founder updates</h2>'+notes.map(updateCard).join(''):'')+'<h2>More businesses for sale</h2>'+group(ids().filter(j=>j!==i&&sale(j)>0).map(j=>['project/'+j,rows()[j][0]+' · '+fmt(sale(j))]))+link('acquire','Browse marketplace')+'</section>');
+ section.insertAdjacentHTML('beforebegin','<section><h2>Revenue snapshot</h2>'+panel('<div class="tiles">'+metric('Revenue · last 30 days',moneyOrDash(last30(i)))+metric('Lifetime revenue',moneyOrDash(known?m.life:null))+metric('MRR growth',known?r[4]+'%':'—')+'</div><p>Revenue source · '+esc(obj('claim')[i]|| (known?'Operating profile':'Founder submission'))+'</p>')+'<h2>Startup insights</h2>'+panel('<p>'+esc(r[2])+'</p><div class="tiles">'+link('category/'+encodeURIComponent(r[1]),r[1])+'</div>')+(notes.length?'<h2>Founder updates</h2>'+notes.map(updateCard).join(''):'')+'<h2>More businesses for sale</h2>'+group(ids().filter(j=>j!==i&&sale(j)>0).map(j=>['project/'+j,rows()[j][0]+' · '+fmt(sale(j))]))+link('acquire','Browse marketplace')+'</section>');
 }
 function marketPage(){
  const listed=ids().filter(i=>sale(i)>0), sectors=[...new Set(listed.map(i=>rows()[i][1]))];
@@ -390,6 +390,20 @@ async function publicResearchPage(key,category){
   const ranked=projects.filter(p=>Number.isFinite(p.mrr)).sort((a,b)=>b.mrr-a.mrr||a.name.localeCompare(b.name));
   const anchor=p=>link('company/'+encodeURIComponent(p.domain),p.name);
   const card=p=>panel('<div class="line">'+anchor(p)+'<strong>'+moneyOrDash(p.mrr)+'</strong></div><p>'+esc(p.category)+' · '+esc(p.founder||'Founder not disclosed')+'</p><small>'+esc(p.metric_date?'MRR as of '+p.metric_date.slice(0,10):'MRR not disclosed')+'</small>');
+  if(['tech','channels','special-category'].includes(key)){
+   const evidence={
+    tech:[['Rust','screenpipe.com','https://github.com/screenpipe/screenpipe','Product repository']],
+    channels:[['Affiliate','gojiberry.ai','https://gojiberry.ai/affiliate-program-gojiberry','Affiliate program']],
+    'special-category':[['Subscription','gojiberry.ai','https://gojiberry.ai/','Published pricing']]
+   };
+   const label=decodeURIComponent(category||'').toLowerCase();
+   const entries=evidence[key].filter(([tag])=>!label||tag.toLowerCase()===label);
+   host.innerHTML=entries.map(([tag,domain,url,source])=>{
+    const project=projects.find(p=>p.domain===domain);if(!project)return '';
+    return panel('<h2>'+link(key+'/'+encodeURIComponent(tag),tag)+'</h2>'+anchor(project)+'<p><a href="'+url+'" rel="noopener" target="_blank">'+source+' ↗</a> · Checked Dec 2, 2026</p>');
+   }).join('')||panel('No company disclosures for this category yet.');
+   return;
+  }
   if(key==='country'||key==='championship'){
    const names=new Intl.DisplayNames(['en'],{type:'region'}),groups=new Map();
    for(const project of projects){if(!project.country_code||!project.location_source)continue;const code=project.country_code;if(!groups.has(code))groups.set(code,[]);groups.get(code).push(project)}
@@ -433,7 +447,7 @@ const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
  if(key==='account'||key==='login'){history.replaceState(null,'',location.pathname+location.search);render();return}
- if(['stats','compete','directory','recent','category','country','championship','onlymrr','revenue-forest','revenue-galaxy'].includes(key)){publicResearchPage(key,id);return}
+ if(['tech','channels','special-category','stats','compete','directory','recent','category','country','championship','onlymrr','revenue-forest','revenue-galaxy'].includes(key)){publicResearchPage(key,id);return}
  if(key==='sale-listing'){salePage(id);return}
  if(key==='company'){discoveredCompany(id,route);return}
  if(key==='new-projects'){discoveryView();return}

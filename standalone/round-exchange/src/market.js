@@ -371,11 +371,38 @@ async function discoveredCompany(id,route){
    drawMrrTrend(host.querySelector('.mrr-trend'),points,usd);
  }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}
 }
+async function publicResearchPage(key){
+ shell(titles[key],'<section id="researchResults" aria-live="polite">Loading companies…</section>');
+ const host=app.querySelector('#researchResults');
+ try{
+  const response=await fetch('/api/discovery');if(!response.ok)throw Error();
+  const {projects}=await response.json();if(!host.isConnected)return;
+  const ranked=projects.filter(p=>Number.isFinite(p.mrr)).sort((a,b)=>b.mrr-a.mrr||a.name.localeCompare(b.name));
+  const anchor=p=>link('company/'+encodeURIComponent(p.domain),p.name);
+  const card=p=>panel('<div class="line">'+anchor(p)+'<strong>'+moneyOrDash(p.mrr)+'</strong></div><p>'+esc(p.category)+' · '+esc(p.founder||'Founder not disclosed')+'</p><small>'+esc(p.metric_date?'MRR as of '+p.metric_date.slice(0,10):'MRR not disclosed')+'</small>');
+  if(key==='stats'){
+   host.innerHTML='<div class="tiles">'+metric('Companies in the directory',String(projects.length))+metric('Companies with disclosed MRR',String(ranked.length))+metric('Companies with reported growth',String(projects.filter(p=>Number.isFinite(p.growth)).length))+'</div><h2>Disclosed monthly recurring revenue</h2>'+ranked.map(card).join('');return;
+  }
+  if(key==='compete'){
+   const sorted=[...ranked,...projects.filter(p=>p.mrr==null).sort((a,b)=>a.name.localeCompare(b.name))];
+   const options=sorted.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');
+   host.innerHTML='<div class="tiles">'+['First company','Second company'].map(t=>'<label>'+t+' <select>'+options+'</select></label>').join('')+'</div><div class="grid"></div>';
+   const selects=[...host.querySelectorAll('select')];if(sorted.length>1)selects[1].selectedIndex=1;
+   function compare(){host.querySelector('.grid').innerHTML=selects.map(el=>sorted[el.selectedIndex]).filter(Boolean).map(p=>panel(anchor(p)+'<p>'+esc(p.description)+'</p>'+metric('MRR',moneyOrDash(p.mrr))+metric('MoM growth',Number.isFinite(p.growth)?p.growth+'%':'Not disclosed')+metric('Disclosure date',p.metric_date?.slice(0,10)||'Not disclosed'))).join('')}
+   selects.forEach(el=>el.onchange=compare);compare();return;
+  }
+  host.innerHTML='<label>Search directory <input type="search" placeholder="Company, founder or category"></label><p role="status"></p><div class="research-list"></div><button type="button">Show more</button>';
+  const input=host.querySelector('input'),button=host.querySelector('button');let limit=50;
+  function draw(){const query=input.value.trim().toLowerCase();const matches=projects.filter(p=>[p.name,p.founder,p.category].join(' ').toLowerCase().includes(query));if(key==='directory')matches.sort((a,b)=>a.name.localeCompare(b.name));host.querySelector('[role=status]').textContent=matches.length+' companies';host.querySelector('.research-list').innerHTML=matches.slice(0,limit).map(card).join('');button.hidden=matches.length<=limit}
+  input.oninput=()=>{limit=50;draw()};button.onclick=()=>{limit+=50;draw()};draw();
+ }catch{host.textContent='The public directory is temporarily unavailable.'}
+}
 function discoveryView(){shell('New projects','<section id="discoveryList"></section>'+link('cashflow-market','See open financing rounds'));loadDiscovery(app.querySelector('#discoveryList'),true);app.dataset.surface='acquire'}
 const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
  if(key==='account'||key==='login'){history.replaceState(null,'',location.pathname+location.search);render();return}
+ if(['stats','compete','directory','recent'].includes(key)){publicResearchPage(key);return}
  if(key==='sale-listing'){salePage(id);return}
  if(key==='company'){discoveredCompany(id,route);return}
  if(key==='new-projects'){discoveryView();return}

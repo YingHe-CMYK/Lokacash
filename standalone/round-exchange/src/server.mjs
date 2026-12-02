@@ -69,6 +69,24 @@ async function sharedApi(req,db,path){
  try{
  let data={};if(post){try{data=await req.json()}catch{return reply({error:'Invalid request'},400)}}
  if(!account&&guest&&await q('SELECT 1 FROM account_claims WHERE guest=?',guest).first())return reply({error:'This workspace has been linked. Reload to open a fresh guest workspace.'},401,{'Set-Cookie':'__Host-loka_session=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'});
+ const saleFields='id,name,sector,description,mrr,asking,margin';
+ if(path==='sales'&&!post)return reply({listings:(await q('SELECT '+saleFields+' FROM sale_pages WHERE active=1 ORDER BY rowid DESC').all()).results});
+ if(path==='sales/publish'&&post){
+   if(!['workspace_key','name','sector','description'].every(k=>typeof data[k]==='string'&&data[k].trim()&&data[k].length<=500)||!money(data.asking)||!Number.isFinite(data.mrr)||data.mrr<0||!Number.isFinite(data.margin)||data.margin>100)return reply({error:'Check listing details.'},400);
+   return reply(await q('INSERT INTO sale_pages(id,owner,workspace_key,name,sector,description,mrr,asking,margin) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(owner,workspace_key) DO UPDATE SET name=excluded.name,sector=excluded.sector,description=excluded.description,mrr=excluded.mrr,asking=excluded.asking,margin=excluded.margin,active=1 RETURNING id',id(),key,data.workspace_key,data.name,data.sector,data.description,data.mrr,data.asking,data.margin).first());
+ }
+ if(path.startsWith('sales/')){
+   const [,sid,action]=path.split('/');
+   const item=await q('SELECT '+saleFields+',owner=? AS mine,active FROM sale_pages WHERE id=?',key,sid).first();
+   if(!item||(!item.active&&!item.mine))return reply({error:'Listing unavailable.'},404);
+   if(!post&&!action)return reply({item,inquiries:item.mine?(await q('SELECT email,message,created FROM sale_inquiries WHERE listing=? ORDER BY created DESC',sid).all()).results:[]});
+   if(post&&item.mine&&action==='withdraw'){await q('UPDATE sale_pages SET active=0 WHERE id=? AND owner=?',sid,key).run();return reply({ok:true})}
+   if(post&&!item.mine&&action==='inquire'&&item.active){
+    if(typeof data.email!=='string'||data.email.length>254||!/^\S+@\S+\.\S+$/.test(data.email)||typeof data.message!=='string'||!data.message.trim()||data.message.length>2000)return reply({error:'Enter an email and inquiry.'},400);
+    await q('INSERT INTO sale_inquiries VALUES(?,?,?,?,?,?) ON CONFLICT(listing,buyer) DO UPDATE SET email=excluded.email,message=excluded.message,created=excluded.created',id(),sid,key,data.email.trim(),data.message.trim(),new Date().toISOString()).run();return reply({ok:true});
+   }
+   return reply({error:'Action unavailable.'},403)
+ }
  if(path==='account'&&!post){
    const archives=account?(await q('SELECT drafts,claimed_at FROM account_claims WHERE account=? ORDER BY claimed_at DESC',key).all()).results:[];
    return reply({email:account?.email||null,canClaim:!!(account&&guest),archives:archives.map(a=>({at:a.claimed_at,projects:JSON.parse(a.drafts)}))})

@@ -107,7 +107,13 @@ function marketPage(){
  const number=(name,label)=>'<label>'+label+'<input name="'+name+'" type="number" step="any" placeholder="Any"></label>';
  shell('Businesses for sale',panel('<div class="line"><span>Acquire an operating business</span>'+link('dashboard','Sell startup')+'</div>')+'<form id="marketFilters" class="form panel"><label>Search businesses<input type="search" name="search" placeholder="Company, category or keyword"></label><div class="tiles"><label>Category<select name="sector"><option value="">All categories</option>'+sectors.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label><label>Sort by<select name="order"><option value="multiple">Lowest asking multiple</option><option value="price">Lowest asking price</option><option value="revenue">Highest 30-day revenue</option><option value="mrr">Highest MRR</option><option value="growth">Fastest growth</option></select></label></div><details><summary>More filters</summary><div class="tiles">'+number('budget','Maximum asking price ($)')+number('revenue','Minimum 30-day revenue ($)')+number('mrr','Minimum MRR ($)')+number('growth','Minimum growth (%)')+number('multiple','Maximum multiple')+'<label>Country<select name="country"><option value="">All countries</option>'+countries.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label><input type="checkbox" name="saved"> Saved only</label></div></details><button type="reset">Clear filters</button></form><div id="marketResults"></div>'+footer);
  const form=document.querySelector('#marketFilters'),results=document.querySelector('#marketResults');
+ const publicHost=document.createElement('section');results.before(publicHost);let published=[];
+ roundApi('sales').then(data=>{published=data.listings;draw()}).catch(()=>{publicHost.textContent='Public listings are temporarily unavailable.'});
+
  function draw(){const v=Object.fromEntries(new FormData(form)), permitted=(val,field,upper)=>!v[field]||(val!=null&&(upper?val<=+v[field]:val>=+v[field]));
+ const visible=published.filter(r=>[r.name,r.description,r.sector].join(' ').toLowerCase().includes(v.search.trim().toLowerCase())&&(!v.sector||r.sector===v.sector)&&!v.saved&&!v.country&&!v.growth&&!v.revenue&&!v.multiple&&permitted(r.asking,'budget',true)&&permitted(r.mrr,'mrr',false));
+ visible.sort((a,b)=>v.order==='price'?a.asking-b.asking:v.order==='mrr'?b.mrr-a.mrr:0);
+ publicHost.innerHTML=visible.length?'<h2>Public listings</h2>'+visible.map(r=>panel(link('sale-listing/'+r.id,r.name)+' · '+esc(r.sector)+'<p>Asking '+fmt(r.asking)+' · Founder-reported MRR '+fmt(r.mrr)+'</p>')).join(''):'';
  let matches=listed.filter(i=>rows()[i].slice(0,3).join(" ").toLowerCase().includes(v.search.trim().toLowerCase())&&(!v.sector||rows()[i][1]===v.sector)&&(!v.country||(i<base.length&&meta(i).country===v.country))&&(!v.saved||get('saved').includes(i))&&permitted(sale(i),'budget',true)&&permitted(last30(i),'revenue')&&permitted(rows()[i][3],'mrr')&&permitted(i<base.length?rows()[i][4]:null,'growth')&&permitted(priceMultiple(i),'multiple',true));
  const order=i=>({multiple:priceMultiple(i)??Infinity,price:sale(i),revenue:-(last30(i)??-1),mrr:-rows()[i][3],growth:-rows()[i][4]})[v.order];
  matches.sort((a,b)=>order(a)-order(b)||a-b);results.innerHTML='<p aria-live="polite">'+matches.length+' '+(matches.length===1?'business':'businesses')+' found</p>'+matches.map(i=>panel('<div class="line">'+company(i)+' <button data-save="'+i+'">'+(get('saved').includes(i)?'Unsave':'Save')+'</button></div><small>'+esc(rows()[i][1])+'</small><p>'+esc(rows()[i][2])+'</p><div class="tiles">'+metric('30-day revenue',moneyOrDash(last30(i)))+metric('MRR',fmt(rows()[i][3]))+metric('MRR growth',i<base.length?rows()[i][4]+'%':'—')+metric('Asking price',fmt(sale(i)))+metric('Asking multiple',priceMultiple(i)==null?'—':priceMultiple(i).toFixed(2)+'×')+'</div>'+link('offer/'+i,'Contact seller'))).join('')}
@@ -135,6 +141,12 @@ function revenueInput(i){
  const f=document.querySelector('#reportForm');f.onsubmit=async e=>{e.preventDefault();const status=f.querySelector('[role=status]');try{const text=await f.file.files[0].text(),[header,...lines]=text.trim().replace(/^\uFEFF/,'').split(/\r?\n/);if(header.trim().toLowerCase()!=='period,revenue,mrr'||!lines.length)throw Error();let periods=new Set(),parsed=lines.map(line=>{let [period,revenue,mrr,...extra]=line.trim().split(',');if(extra.length||!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||periods.has(period)||![revenue,mrr].every(v=>/^\d+(\.\d{1,2})?$/.test(v)&&Number.isSafeInteger(Math.round(Number(v)*100))))throw Error();periods.add(period);return {period,revenue:+revenue,mrr:+mrr}}).sort((a,b)=>a.period.localeCompare(b.period));const report={...parsed.at(-1),provider:f.provider.value};setObj('revenueReports',i,report);setObj('claim',i,report.provider+' · founder-imported CSV, '+report.period);setObj('workspaceClaims',i,true);navTo('dashboard')}catch{status.textContent='Check the column names, unique months and non-negative USD amounts.'}}
 }
 function saleEditor(i){const old=obj('saleInfo')[i]||{};shell('Sell startup · '+rows()[i][0],panel('<form id="saleDetails" class="form"><label>Asking price (USD)<input required name="price" type="number" min="1" value="'+(sale(i)||'')+'"></label><label>Last 30 days profit margin (%)<input name="margin" type="number" step="any" max="100" required value="'+esc(old.margin??'')+'"></label><label>Private contact email<input name="email" type="email" required value="'+esc(old.email||'')+'"></label><button>Publish sale listing</button></form>'+(sale(i)?'<button id="withdraw">Remove sale listing</button>':''))+link('dashboard','Founder dashboard')+footer);
+ if(i>=base.length){
+ const local=obj('publicSale')[i],form=document.querySelector('#saleDetails');
+ form.insertAdjacentHTML('afterend','<button type="button" data-publish-sale>Publish shareable listing</button><p role="status" data-sale-status></p>'+(local?link('sale-listing/'+local,'Open public listing & inquiries'):''));
+ const btn=app.querySelector('[data-publish-sale]');btn.onclick=async()=>{if(!form.reportValidity())return;btn.disabled=true;try{const r=rows()[i];const out=await roundApi('sales/publish',{workspace_key:String(i),name:r[0],sector:r[1],description:r[2],mrr:r[3],asking:+form.price.value,margin:+form.margin.value});setObj('publicSale',i,out.id);setObj('sale',i,+form.price.value);setObj('saleInfo',i,{margin:+form.margin.value,email:form.email.value});navTo('sale-listing/'+out.id)}catch(err){app.querySelector('[data-sale-status]').textContent=err.message}finally{btn.disabled=false}};
+ form.querySelector('button').textContent='Save workspace listing';
+ }
  const f=document.querySelector('#saleDetails');f.onsubmit=e=>{e.preventDefault();setObj('sale',i,+f.price.value);setObj('saleInfo',i,{margin:+f.margin.value,email:f.email.value});navTo('project/'+i)};const w=document.querySelector('#withdraw');if(w)w.onclick=()=>{setObj('sale',i,0);navTo('dashboard')}}
 function roundEditor(i){const r=rows()[i],committed=r[5]-remaining(i);shell('Financing terms · '+r[0],panel('<form class="form" id="termsForm"><label>Pre-money valuation (USD)<input required type="number" name="valuation" min="1" value="'+(r[6]||'')+'"></label><label>Total allocation for this round (USD)<input type="number" required name="allocation" min="'+Math.max(1,committed)+'" value="'+(r[5]||'')+'"></label><button>Publish financing round</button></form>')+link('dashboard','Founder dashboard')+footer);const f=document.querySelector('#termsForm');f.onsubmit=e=>{e.preventDefault();setObj('companyTerms',i,{valuation:+f.valuation.value,allocation:+f.allocation.value});go(i)}}
 const beforeFounderRoutes=render;
@@ -213,6 +225,16 @@ async function roundApi(path,body){
  await roundSession;
  const response=await fetch('/api/rounds/'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const data=await response.json();if(!response.ok)throw Error(data.error||'Please try again.');return data
+}
+async function salePage(id){
+ shell('Sale listing','<section id="salePage">Loading listing…</section>');const host=app.querySelector('#salePage');
+ try{const {item,inquiries}=await roundApi('sales/'+encodeURIComponent(id));
+ host.innerHTML='<h2>'+esc(item.name)+'</h2><p>'+esc(item.sector)+' · '+esc(item.description)+'</p><div class="tiles">'+metric('Asking price',fmt(item.asking))+metric('Founder-reported MRR',fmt(item.mrr))+metric('Founder-reported margin',item.margin+'%')+'</div>'+
+ (item.mine?'<h2>Buyer inquiries</h2>'+ (inquiries.map(n=>panel(esc(n.email)+'<p>'+esc(n.message)+'</p>')).join('')||'<p>No inquiries yet.</p>')+(item.active?'<button data-withdraw>Withdraw public listing</button>':'<p>Withdrawn</p>'):'<form class="form"><label>Contact email<input name="email" required type="email" maxlength="254"></label><label>Message for the seller<textarea name="message" required maxlength="2000"></textarea></label><button>Send inquiry</button></form>')+'<p role="status"></p>';
+ const form=host.querySelector('form'),withdraw=host.querySelector('[data-withdraw]'),status=host.querySelector('[role=status]');
+ if(form)form.onsubmit=async e=>{e.preventDefault();try{await roundApi('sales/'+id+'/inquire',Object.fromEntries(new FormData(form)));status.textContent='Inquiry delivered to the seller.'}catch(err){status.textContent=err.message}};
+ if(withdraw)withdraw.onclick=async()=>{try{await roundApi('sales/'+id+'/withdraw',{});salePage(id)}catch(err){status.textContent=err.message}};
+ }catch(err){host.textContent=err.message}
 }
 function roundMessage(node,error){node.textContent=error.message}
 async function sharedRound(id,route){
@@ -341,6 +363,7 @@ const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
  if(key==='account'||key==='login'){history.replaceState(null,'',location.pathname+location.search);render();return}
+ if(key==='sale-listing'){salePage(id);return}
  if(key==='company'){discoveredCompany(id,route);return}
  if(key==='new-projects'){discoveryView();return}
  if(key==='portfolio'){investorPortfolio(route);return}

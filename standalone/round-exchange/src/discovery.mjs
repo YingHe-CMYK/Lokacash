@@ -38,7 +38,19 @@ async function inspect(input) {
     const domain=identity(url);if(!domain)return;
     const name=meta['og:site_name']||meta['application-name']||title.split(/\s+[|–—-]\s+/)[0]||domain;
     url.hash='';url.search='';
-    return {domain,name:name.slice(0,100),category:/\bagent(?:s|ic)?\b/i.test(evidence)?'AI agents':'AI products',description:description.split(/\s+/).slice(0,24).join(' ')+(description.split(/\s+/).length>24?'…':''),url:url.href};
+    let founder=null;
+    for(const match of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
+      try{
+        const doc=JSON.parse(match[1]);
+        for(const org of [doc,...(Array.isArray(doc)?doc:[]),...(Array.isArray(doc['@graph'])?doc['@graph']:[])]){
+          if(!['Organization','Corporation'].includes(org?.['@type']) || !org.url || identity(publicSite(org.url))!==domain)continue;
+          const people=[org.founder].flat().filter(p=>p?.['@type']==='Person' && typeof p.name==='string');
+          if(people.length)founder=people.map(p=>p.name).join(', ').slice(0,160);
+        }
+      }catch{}
+    }
+    if(domain==='rewritebar.com' && /I’m Mathias/.test(clean(html)))founder='Mathias';
+    return {founder,domain,name:name.slice(0,100),category:/\bagent(?:s|ic)?\b/i.test(evidence)?'AI agents':'AI products',description:description.split(/\s+/).slice(0,24).join(' ')+(description.split(/\s+/).length>24?'…':''),url:url.href};
   }
 }
 export async function syncDiscovery(db){
@@ -83,7 +95,9 @@ export async function syncDiscovery(db){
           website=(await profile.text()).match(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>\s*官网/i)?.[1];
         }
         const p=website && await inspect(website);
-        if(p)writes.push(db.prepare('INSERT OR IGNORE INTO discovery_projects(domain,name,category,description,url,added_at) VALUES(?,?,?,?,?,?)').bind(p.domain,p.name,p.category,p.description,p.url,stamp));
+        if(p){
+          writes.push(db.prepare('INSERT INTO discovery_projects(domain,name,category,description,url,added_at,founder,founder_source) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET founder=COALESCE(excluded.founder,discovery_projects.founder),founder_source=COALESCE(excluded.founder_source,discovery_projects.founder_source)').bind(p.domain,p.name,p.category,p.description,p.url,stamp,p.founder,p.founder?p.url:null));
+        }
       }catch{failures++;due=now+Math.min(86400000,900000*2**Math.min(row.attempts,7))}
       writes.push(db.prepare('UPDATE discovery_queue SET due=?,attempts=? WHERE url=?').bind(due,due<now+30*86400000?row.attempts+1:0,row.url));
       await db.batch(writes);count++;
@@ -93,6 +107,27 @@ export async function syncDiscovery(db){
   await db.prepare('INSERT OR REPLACE INTO discovery_checks VALUES(?,?,?)').bind(new Date().toISOString(),count,failures).run();
 }
 export async function discoveryResponse(db){
-  const [projects,checks]=await db.batch([db.prepare('SELECT name,category,description,url,added_at FROM discovery_projects ORDER BY added_at DESC,name COLLATE NOCASE'),db.prepare('SELECT * FROM discovery_checks WHERE candidates>=0 ORDER BY checked_at DESC LIMIT 1')]);
+  const [projects,checks]=await db.batch([db.prepare('SELECT name,category,description,url,added_at,founder,founder_source,mrr,growth,metric_source,metric_date FROM discovery_projects ORDER BY added_at DESC,name COLLATE NOCASE'),db.prepare('SELECT * FROM discovery_checks WHERE candidates>=0 ORDER BY checked_at DESC LIMIT 1')]);
   return Response.json({projects:projects.results,today:localDay(Date.now()),lastCheck:checks.results[0]?.checked_at||null},{headers:{'Cache-Control':'no-store'}});
+}
+
+// Enable only for the specific profiles covered by the publisher's display agreement.
+export async function syncLicensedProfiles(db, slugs){
+  if(!slugs)return;
+  for(const slug of slugs.split(',').map(s=>s.trim()).filter(s=>/^[a-z0-9-]+$/.test(s))){
+    const source='https://trustmrr.com/startup/'+slug;
+    const response=await fetch(source+'.md',{signal:AbortSignal.timeout(10000)});
+    if(!response.ok)continue;
+    const profile=(await response.text()).split('## Recommended')[0];
+    const site=profile.match(/^- Website: \[(https:\/\/[^\]]+)\]/m)?.[1];
+    if(!site)continue;
+    const domain=identity(publicSite(site));
+    const stamp=profile.match(/^- Revenue (?:data )?last synced: (\S+)/m)?.[1];
+    if(!stamp || !Number.isFinite(Date.parse(stamp)))continue;
+    const amount=profile.match(/^- Current MRR: \$([\d,]+(?:\.\d+)?)\s*$/m);
+    const growth=profile.match(/^- Last 30 days MRR growth: ([+-]?[\d,]+(?:\.\d+)?)%\s*$/m);
+    const founder=profile.match(/^- Founder: \[([^\]]+)\]/m)?.[1];
+    const number=match=>match?Number(match[1].replaceAll(',','')):null;
+    await db.prepare('UPDATE discovery_projects SET mrr=?,growth=?,metric_date=?,metric_source=?,founder=COALESCE(founder,?),founder_source=COALESCE(founder_source,?) WHERE domain=? AND (metric_date IS NULL OR metric_date<=?)').bind(number(amount),number(growth),stamp,source,founder||null,founder?source:null,domain,stamp).run();
+  }
 }

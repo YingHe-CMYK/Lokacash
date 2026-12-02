@@ -444,8 +444,6 @@ render=function(){
  const published=obj('publishedRound')[id];
  if(published&&['project','applications'].includes(key)){location.replace('#financing/'+published);return}
  localWorkspaceView();
- if(!key)app.querySelector('.market-nav')?.insertAdjacentHTML('afterbegin',link('cashflow-market','Cash flow market')+link('portfolio','Portfolio'));
- if(!key)app.querySelector('.market-nav')?.insertAdjacentHTML('beforeend',link('new-projects','New projects'));
  if(key==='desk')app.querySelector('h1')?.insertAdjacentHTML('afterend',link('portfolio','My portfolio'));
  if(key==='explore')app.querySelector('h1')?.insertAdjacentHTML('afterend',group([['portfolio','Portfolio'],['market-overview','Market overview'],['agent-data','Agent data'],['yield-estimate','Yield calculator']]));
  if(['dashboard','desk'].includes(key))sharedDirectory(key);

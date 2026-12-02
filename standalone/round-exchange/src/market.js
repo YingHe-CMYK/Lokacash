@@ -245,20 +245,20 @@ async function sharedDirectory(key){
  if(key==='desk'&&d.requests.length){const empty=[...app.querySelectorAll('h2')].find(h=>h.textContent==='No requests yet');empty?.parentElement.remove();app.querySelector('.desk-totals')?.remove()}
  }catch(e){roundMessage(slot,e)}
 }
-const discoveredProjects=[
- {name:'Reticle',category:'Agent infrastructure',url:'https://reticle.sh/',description:'Tests code written by agents inside a running application. It examines network calls, application state and console output to check the result.'},
- {name:'GenFootage',category:'Creative AI',url:'https://genfootage.com/',description:'Offers AI-generated video footage and images. Its MCP server lets agents access the media library.'},
- {name:'Pliq',category:'Customer support',url:'https://getpliq.ai/',description:'Helps agencies demonstrate a website chatbot to local businesses and offer it under their own brand. The site is collecting waitlist sign-ups.'},
- {name:'Caloi AI',category:'Consumer AI',url:'https://caloi.in/',description:'Estimates calories and macronutrients from meal photos, with a focus on Indian food.'},
- {name:'Pocamio',category:'Creative AI',url:'https://pocamio.com/',description:'Lets people write greetings with AI, collect messages for group cards and share the finished card by link.'}
-];
-function discoveryCards(projects){return projects.map(p=>'<article class="panel"><small>'+esc(p.category)+'</small><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">Official website ↗</a></article>').join('')}
-function discoveryView(){
- shell('New projects','<p>Recently added to Loka discovery · Sources checked December 2, 2026. Financing availability has not been confirmed.</p><label>Category <select id="discoveryCategory"><option>All categories</option>'+[...new Set(discoveredProjects.map(p=>p.category))].map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label><div class="cards" id="discoveryCards"></div>'+link('cashflow-market','See open financing rounds'));
- const filter=app.querySelector('#discoveryCategory'),cards=app.querySelector('#discoveryCards');
- function draw(){cards.innerHTML=discoveryCards(discoveredProjects.filter(p=>filter.selectedIndex===0||p.category===filter.value))}
- filter.onchange=draw;draw();app.dataset.surface='acquire'
+const discoveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+function discoveryCards(projects){return projects.map(p=>'<article class="panel"><small>'+esc(p.category)+' · Added '+discoveryDate.format(new Date(p.added_at))+'</small><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><a href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">Official website ↗</a></article>').join('')}
+async function loadDiscovery(section,full){
+ section.innerHTML='<p>Loading new projects…</p>';
+ try{
+ const res=await fetch('/api/discovery');if(!res.ok)throw Error();
+ const {projects,today,lastCheck}=await res.json();
+ const recent=projects.filter(p=>discoveryDate.format(new Date(p.added_at))===today);
+ section.innerHTML='<div class="line"><h2>'+(!full?'New projects':'Project directory')+'</h2>'+(!full?link('new-projects','View all '+projects.length):'')+'</div><p><strong>'+recent.length+' added today</strong> · Beijing time'+(lastCheck?' · Last checked '+new Date(lastCheck).toLocaleString('en-GB',{timeZone:'Asia/Shanghai',hour12:false}):'')+'</p>';
+ if(full){const filter=document.createElement('select');filter.setAttribute('aria-label','Project category');filter.add(new Option('All categories',''));for(const cat of new Set(projects.map(p=>p.category)))filter.add(new Option(cat,cat));section.append(filter);const cards=document.createElement('div');cards.className='cards';section.append(cards);const draw=()=>cards.innerHTML=discoveryCards(projects.filter(p=>!filter.value||p.category===filter.value));filter.onchange=draw;draw()}
+ else section.insertAdjacentHTML('beforeend','<div class="cards">'+discoveryCards(projects.slice(0,Math.max(3,recent.length)))+'</div>');
+ }catch{section.textContent='Project updates are temporarily unavailable.'}
 }
+function discoveryView(){shell('New projects','<section id="discoveryList"></section>'+link('cashflow-market','See open financing rounds'));loadDiscovery(app.querySelector('#discoveryList'),true);app.dataset.surface='acquire'}
 const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
@@ -272,7 +272,7 @@ render=function(){
  if(published&&['project','applications'].includes(key)){location.replace('#financing/'+published);return}
  localWorkspaceView();
  if(!key)app.querySelector('.market-nav')?.insertAdjacentHTML('afterbegin',link('cashflow-market','Cash flow market')+link('portfolio','Portfolio'));
- if(!key){const nav=app.querySelector('.market-nav');nav?.insertAdjacentHTML('beforeend',link('new-projects','New projects'));const section=document.createElement('section');section.innerHTML='<div class="line"><h2>New projects</h2>'+link('new-projects','View all 5')+'</div><div class="cards">'+discoveryCards(discoveredProjects.slice(0,3))+'</div>';const board=app.querySelector('#leaderboard')?.closest('section');if(board)board.after(section)}
+ if(!key){const nav=app.querySelector('.market-nav');nav?.insertAdjacentHTML('beforeend',link('new-projects','New projects'));const section=document.createElement('section');if(nav){nav.after(section);loadDiscovery(section,false)}}
  if(key==='desk')app.querySelector('h1')?.insertAdjacentHTML('afterend',link('portfolio','My portfolio'));
  if(key==='explore')app.querySelector('h1')?.insertAdjacentHTML('afterend',group([['portfolio','Portfolio'],['market-overview','Market overview'],['agent-data','Agent data'],['yield-estimate','Yield calculator']]));
  if(['dashboard','desk'].includes(key))sharedDirectory(key);

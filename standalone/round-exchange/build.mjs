@@ -5,3 +5,5 @@ const client=await build({entryPoints:['src/privy-client.mjs'],bundle:true,minif
 fs.mkdirSync('dist/server',{recursive:true});
 const sources={HTML:read('src/index.html'),SCRIPT:read('src/market.js'),AUTH_CLIENT:client.outputFiles[0].text};
 fs.writeFileSync('dist/server/index.js',Object.entries(sources).map(([name,value])=>'const '+name+'='+JSON.stringify(value)+';').join('\n')+'\n'+read('src/server.mjs'));
+
+fs.copyFileSync('src/discovery.mjs','dist/server/discovery.mjs');

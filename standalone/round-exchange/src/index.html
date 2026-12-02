@@ -48,14 +48,27 @@ function home(){let all=rows(),open=all.map((r,i)=>i).filter(i=>remaining(i)>0);
  const th=board.querySelectorAll('th')[index],button=document.createElement('button');button.textContent=th.textContent;button.dataset.field=field;th.replaceChildren(button);
  button.onclick=()=>{direction=sorter.value===field?-direction:-1;sorter.value=field;paint()};
  }
+ const pager=document.createElement('div');
+ pager.innerHTML='<button type="button">Previous</button> <span aria-live="polite"></span> <button type="button">Next</button>';
+ board.append(pager);
+ let page=0,lastView='';
+ const size=50,[prev,next]=pager.querySelectorAll('button');
+ function turn(delta){page+=delta;paint();board.scrollIntoView({block:'start'})}
+ prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);
  function paint(){
+ const view=[ranking.value,direction,query.value,filter.selectedIndex].join('|');
+ if(lastView!==view){page=0;lastView=view}
+ pager.hidden=true;
  const metric=ranking.value;for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.rank===metric)); document.getElementById('leaderboard').textContent={name:'Company directory',mrr:'Revenue leaderboard',growth:'Growth leaderboard',allocation:'Allocation leaderboard'}[metric];
  if(metric!=='allocation' && !filter.selectedIndex){
    const q=query.value.trim().toLowerCase();
-   const matches=real.filter(p=>(p.name+' '+(p.founder||'')+' '+p.category).toLowerCase().includes(q) && (metric==='name'||Number.isFinite(p[metric])));
-   matches.sort((a,b)=>metric==='name'?direction*a.name.localeCompare(b.name):direction*(a[metric]-b[metric])||a.name.localeCompare(b.name));
+   const matches=real.filter(p=>(p.name+' '+(p.founder||'')+' '+p.category).toLowerCase().includes(q) && (metric!=='growth'||Number.isFinite(p.growth)));
+   matches.sort((a,b)=>metric==='name'?direction*a.name.localeCompare(b.name):Number(Number.isFinite(b[metric]))-Number(Number.isFinite(a[metric]))||direction*(a[metric]-b[metric])||a.name.localeCompare(b.name));
    for(const btn of board.querySelectorAll('th button'))btn.parentElement.setAttribute('aria-sort',btn.dataset.field===metric?(direction===-1?'descending':'ascending'):'none');
-   body.innerHTML=matches.map((p,i)=>'<tr><td>'+(i+1)+'</td><td><a class="name" href="#company/'+encodeURIComponent(p.domain)+'">'+esc(p.name)+'</a><br><small>'+esc(p.category)+'</small></td><td>'+(p.founder_source?'<a href="'+esc(p.founder_source)+'" target="_blank" rel="noopener">'+esc(p.founder)+'</a>':'—')+'</td><td>'+(p.mrr==null?'—':'<a href="'+esc(p.metric_source)+'" title="'+esc(p.metric_date)+'">'+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2}).format(p.mrr)+'</a><br><small>'+esc(p.metric_date.slice(0,10))+' · '+(p.metric_source.includes('dashboard.stripe.com/')?'Stripe subscriptions':/linkedin\.com\/|ycombinator\.com\/launches\//.test(p.metric_source)?'Founder disclosure':'Public dashboard')+'</small>')+'</td><td>'+(p.growth==null?'—':'<a href="'+esc(p.metric_source)+'">'+esc(p.growth)+'%</a><br><small>'+esc(p.growth_period?.slice(0,23)||'Rolling 30 days')+'</small>')+'</td><td>—</td></tr>').join('')||'<tr><td colspan="6">'+(failed?'Directory unavailable.':!ready?'Loading companies…':q?'No matching companies.':'No published figures for this ranking yet.')+'</td></tr>';return;
+   const start=page*size;
+   pager.hidden=!matches.length;prev.disabled=page===0;next.disabled=start+size>=matches.length;
+   pager.querySelector('span').textContent=(start+1)+'–'+Math.min(start+size,matches.length)+' of '+matches.length+' companies';
+   body.innerHTML=matches.slice(start,start+size).map((p,i)=>'<tr><td>'+(metric==='mrr'&&!Number.isFinite(p.mrr)?'—':start+i+1)+'</td><td><a class="name" href="#company/'+encodeURIComponent(p.domain)+'">'+esc(p.name)+'</a><br><small>'+esc(p.category)+'</small></td><td>'+(p.founder_source?'<a href="'+esc(p.founder_source)+'" target="_blank" rel="noopener">'+esc(p.founder)+'</a>':'—')+'</td><td>'+(p.mrr==null?'Not disclosed':'<a href="'+esc(p.metric_source)+'" title="'+esc(p.metric_date)+'">'+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2}).format(p.mrr)+'</a><br><small>'+esc(p.metric_date.slice(0,10))+' · '+(p.metric_source.includes('dashboard.stripe.com/')?'Stripe subscriptions':/linkedin\.com\/|ycombinator\.com\/launches\//.test(p.metric_source)?'Founder disclosure':'Public dashboard')+'</small>')+'</td><td>'+(p.growth==null?'—':'<a href="'+esc(p.metric_source)+'">'+esc(p.growth)+'%</a><br><small>'+esc(p.growth_period?.slice(0,23)||'Rolling 30 days')+'</small>')+'</td><td>—</td></tr>').join('')||'<tr><td colspan="6">'+(failed?'Directory unavailable.':!ready?'Loading companies…':q?'No matching companies.':'No published figures for this ranking yet.')+'</td></tr>';return;
  }
  function value(i){if(metric==='allocation')return remaining(i);if(metric==='growth')return i<base.length?all[i][4]:null;return all[i][3]}
  const indices=all.map((_,i)=>i).filter(i=>(all[i][0]+' '+all[i][1]+' '+meta(i).founder).toLowerCase().includes(query.value.toLowerCase())&&(!filter.selectedIndex||remaining(i)>0)&&value(i)!==null);

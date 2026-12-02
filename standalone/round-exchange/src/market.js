@@ -323,6 +323,7 @@ async function discoveredCompany(id,route){
      row('Financial data',p.metric_source?external(p.metric_source,sourceName)+' · '+esc(asof||'Date unavailable'):'Not disclosed'),
      ...(p.growth_period?[row('Growth calculation',esc(p.growth_period))]:[]),
      ...(p.founder_source?[row('Founder',external(p.founder_source,'Founder source')+(p.founder_checked_at?' · Checked '+esc(p.founder_checked_at):''))]:[]),
+     ...(p.location_source?[row('Operating location',external(p.location_source,p.location_label))]:[]),
      row('Project',external(p.url,'Official website')+' · Added '+discoveryDate.format(new Date(p.added_at)))
    ].join('');
    const dates=[...new Set(history.map(point=>point.period))].sort();
@@ -389,6 +390,17 @@ async function publicResearchPage(key,category){
   const ranked=projects.filter(p=>Number.isFinite(p.mrr)).sort((a,b)=>b.mrr-a.mrr||a.name.localeCompare(b.name));
   const anchor=p=>link('company/'+encodeURIComponent(p.domain),p.name);
   const card=p=>panel('<div class="line">'+anchor(p)+'<strong>'+moneyOrDash(p.mrr)+'</strong></div><p>'+esc(p.category)+' · '+esc(p.founder||'Founder not disclosed')+'</p><small>'+esc(p.metric_date?'MRR as of '+p.metric_date.slice(0,10):'MRR not disclosed')+'</small>');
+  if(key==='country'||key==='championship'){
+   const names=new Intl.DisplayNames(['en'],{type:'region'}),groups=new Map();
+   for(const project of projects){if(!project.country_code||!project.location_source)continue;const code=project.country_code;if(!groups.has(code))groups.set(code,[]);groups.get(code).push(project)}
+   const ranked=[...groups].sort(([a,aa],[b,bb])=>bb.length-aa.length||a.localeCompare(b));
+   const value=category?decodeURIComponent(category):null;
+   const selected=ranked.find(([code])=>code===value||names.of(code)===value);
+   host.innerHTML='<p>Ranked by companies with a published operating location in the Loka directory.</p>'+
+    (value?(selected?'<h2>'+esc(names.of(selected[0]))+'</h2>'+selected[1].map(p=>panel(anchor(p)+'<p>'+esc(p.location_label)+' · <a href="'+esc(p.location_source)+'" rel="noopener" target="_blank">Company record ↗</a></p>')).join(''):'<p>No sourced companies for this region.</p>')+link(key,'All countries'):
+    ranked.map(([code,members])=>panel(link(key+'/'+code,names.of(code))+' · '+members.length+' companies')).join(''));
+   return;
+  }
   if(key==='onlymrr'){host.innerHTML=ranked.map(card).join('')||'No published MRR figures.';return}
   if(key==='revenue-forest'||key==='revenue-galaxy'){
    const sky=key==='revenue-galaxy',max=ranked[0]?.mrr||1;
@@ -421,7 +433,7 @@ const localWorkspaceView=render;
 render=function(){
  clearInterval(roundTimer);const route=location.hash,[key,id]=route.slice(1).split('/');
  if(key==='account'||key==='login'){history.replaceState(null,'',location.pathname+location.search);render();return}
- if(['stats','compete','directory','recent','category','onlymrr','revenue-forest','revenue-galaxy'].includes(key)){publicResearchPage(key,id);return}
+ if(['stats','compete','directory','recent','category','country','championship','onlymrr','revenue-forest','revenue-galaxy'].includes(key)){publicResearchPage(key,id);return}
  if(key==='sale-listing'){salePage(id);return}
  if(key==='company'){discoveredCompany(id,route);return}
  if(key==='new-projects'){discoveryView();return}

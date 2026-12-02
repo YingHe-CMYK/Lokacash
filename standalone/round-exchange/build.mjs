@@ -7,3 +7,5 @@ const sources={HTML:read('src/index.html').replace('RANKING_COVER_DATA',fs.readF
 fs.writeFileSync('dist/server/index.js',Object.entries(sources).map(([name,value])=>'const '+name+'='+JSON.stringify(value)+';').join('\n')+'\n'+read('src/server.mjs'));
 
 fs.copyFileSync('src/discovery.mjs','dist/server/discovery.mjs');
+
+fs.copyFileSync('src/open-metrics.mjs','dist/server/open-metrics.mjs');

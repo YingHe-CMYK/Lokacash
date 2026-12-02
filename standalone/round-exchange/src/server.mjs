@@ -1,12 +1,31 @@
 import {claimApi,refreshStripe} from './stripe.mjs';
 import {syncOpenMetrics} from './open-metrics.mjs';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
-const seed=[
- ['Relayfield','Customer support',84000,14,350000],['Ledgerfern','Finance',62500,9,200000],['Patchline','Developer tools',47800,22,150000],['Callgrove','Sales',32100,7,0],['Draftwell','Legal',21900,12,0],['Stackrook','Developer tools',14200,5,0]];
-const records=seed.map(([name,category,mrr,growth,allocation],i)=>({slug:name.toLowerCase(),name,category:category.toLowerCase().replaceAll(' ','-'),mrr:mrr*100,revenue:[88700,60100,49100,31400,24500,13500][i]*100,growth:growth/100,onSale:[3,4].includes(i),price:([3,4].includes(i)?[425000,280000][i-3]:0)*100,teamSize:i%2?'1':'2-5',fundingStatus:i<3?'vc-funded':'bootstrapped',country:['US','UK','CA'][i%3],xHandle:['maya','noah','eli','amara','theo','mika'][i],availableAllocation:allocation*100}));
 const json=(x,status=200)=>Response.json(x,{status});
-function listing(p){let a=records.filter(r=>['category','xHandle','teamSize','fundingStatus','onSale'].every(k=>p[k]==null||String(r[k])===String(p[k]))&&['Revenue','Mrr','Growth','Price'].every(k=>{let v=r[k.toLowerCase()];return (p['min'+k]==null||v>=Number(p['min'+k]))&&(p['max'+k]==null||v<=Number(p['max'+k]))}));let [field,dir]=(p.sort||(String(p.onSale)==='true'?'best-deal':'mrr-desc')).split('-');function val(r){return field==='multiple'||field==='best'?r.price/(12*r.revenue):field==='listed'?records.indexOf(r):field==='allocation'?r.availableAllocation:r[field]||0}a.sort((x,y)=>(val(x)-val(y))*(dir==='asc'||field==='best'?1:-1)||x.name.localeCompare(y.name));let page=Math.max(1,Math.floor(+p.page||1)),limit=Math.min(10,Math.max(1,Math.floor(+p.limit||10)));return {data:a.slice((page-1)*limit,page*limit),meta:{total:a.length,page,limit,currency:'USD cents'}}}
-function tool(name,args){switch(name){case 'discover_startups':return {recent:records.slice().reverse(),fastestGrowing:listing({sort:'growth-desc'}).data};case 'get_marketplace_snapshot':return {recentListings:records.filter(x=>x.onSale).reverse(),bestDeals:listing({onSale:true,sort:'multiple-asc'}).data};case 'list_startups':return listing(args);case 'get_startup':return records.find(r=>r.slug===args.slug);case 'render_startups':return {cards:records.filter(r=>(args.slugs||[]).includes(r.slug)).map(r=>({title:r.name,mrr:r.mrr,href:'/#project/'+records.indexOf(r)}))}}}
+const cents=value=>Number.isFinite(value)?Math.round(value*100):null;
+async function directoryTool(db,name,args){
+ if(name==='get_marketplace_snapshot'){
+  const rows=(await db.prepare('SELECT id,name,sector,mrr,asking FROM sale_pages WHERE active=1 ORDER BY rowid DESC LIMIT 10').all()).results;
+  return {recentListings:rows.map(r=>({slug:r.id,name:r.name,category:r.sector,mrr:cents(r.mrr),price:cents(r.asking),onSale:true,href:'/#sale-listing/'+r.id})),bestDeals:[],currency:'USD cents'};
+ }
+ const rows=(await db.prepare('SELECT domain,name,category,founder,country_code,x_handle,mrr,growth,metric_source,metric_date,added_at FROM discovery_projects ORDER BY added_at DESC,name COLLATE NOCASE').all()).results;
+ const records=rows.map(r=>({slug:r.domain,name:r.name,category:r.category,founder:r.founder,country:r.country_code,xHandle:r.x_handle,mrr:cents(r.mrr),growth:r.growth==null?null:r.growth/100,revenue:null,price:null,onSale:null,availableAllocation:null,metricDate:r.metric_date,metricSource:r.metric_source,addedAt:r.added_at,href:'/#company/'+encodeURIComponent(r.domain)}));
+ const sort=(items,field,asc=false)=>items.sort((a,b)=>{
+  if(a[field]==null||b[field]==null)return Number(a[field]==null)-Number(b[field]==null)||a.name.localeCompare(b.name);
+  const diff=typeof a[field]==='string'?a[field].localeCompare(b[field]):a[field]-b[field];return (asc?diff:-diff)||a.name.localeCompare(b.name)
+ });
+ if(name==='get_startup')return records.find(r=>r.slug===args.slug);
+ if(name==='render_startups')return {cards:records.filter(r=>Array.isArray(args.slugs)&&args.slugs.includes(r.slug)).map(r=>({title:r.name,mrr:r.mrr,href:r.href}))};
+ if(name==='discover_startups')return {recent:records.slice(0,10),fastestGrowing:sort(records.filter(r=>r.growth!=null),'growth').slice(0,10)};
+ const filters=['category','country','xHandle','teamSize','fundingStatus','onSale'];
+ const items=records.filter(r=>filters.every(k=>args[k]==null||(r[k]!=null&&String(r[k])===String(args[k])))&&['Mrr','Growth','Revenue','Price'].every(k=>{
+  const value=r[k.toLowerCase()];return ['min','max'].every(bound=>args[bound+k]==null||(value!=null&&(bound==='min'?value>=Number(args[bound+k]):value<=Number(args[bound+k]))))
+ }));
+ const [field,dir]=String(args.sort||'mrr-desc').split('-');
+ sort(items,({listed:'addedAt',name:'name',growth:'growth',revenue:'revenue',price:'price',multiple:'multiple',allocation:'availableAllocation'})[field]||'mrr',dir==='asc');
+ const page=Math.max(1,Math.floor(Number(args.page)||1)),limit=Math.min(10,Math.max(1,Math.floor(Number(args.limit)||10)));
+ return {data:items.slice((page-1)*limit,page*limit),meta:{total:items.length,page,limit,currency:'USD cents',growthUnit:'fraction'}};
+}
 const names=['discover_startups','get_marketplace_snapshot','list_startups','get_startup','render_startups'];
 import {syncDiscovery,syncLicensedProfiles,discoveryResponse} from './discovery.mjs';
 export default {scheduled(event,env,ctx){ctx.waitUntil(Promise.all([refreshStripe(env),syncDiscovery(env.DB),new Date(event.scheduledTime).getUTCMinutes()===0 && syncOpenMetrics(env.DB),syncLicensedProfiles(env.DB,env.TRUSTMRR_LICENSED_PROFILE_SLUGS)]))},async fetch(request,env){let u=new URL(request.url),path=u.pathname,p=Object.fromEntries(u.searchParams);
@@ -42,10 +61,10 @@ if(path==='/'){
 }
 if(path==='/market.js')return new Response(SCRIPT,{headers:{'Content-Type':'application/javascript'}});
 if(path==='/llms.txt')return new Response('Loka market API. GET /api/v1/startups (USD cents), GET /api/v1/startups/{slug}, GET /api/ai/discovery, GET /api/ai. POST /api/mcp or /api/mcp/discovery.');
-if(path==='/api/v1/startups')return json(listing(p));
-if(path.startsWith('/api/v1/startups/')){let item=tool('get_startup',{slug:path.split('/').pop()});return item?json({data:item}):json({error:'Unknown startup'},404)}
-if(['/api/ai','/api/ai/discovery'].includes(path))return json(tool(path.endsWith('discovery')?names[0]:names[1],{}));
-if(['/api/mcp','/api/mcp/discovery'].includes(path)){if(request.method!=='POST')return json({error:'POST JSON-RPC requests'},405);let q;try{q=await request.json()}catch{return json({error:'Invalid JSON'},400)}if(!q||typeof q!=='object')return json({error:'Invalid request'},400);let allowed=path.endsWith('discovery')?names.slice(0,2):names,reply=x=>json({jsonrpc:'2.0',id:q.id,...x});if(q.method?.startsWith('notifications/'))return new Response(null,{status:202});if(q.method==='initialize')return reply({result:{protocolVersion:'2025-03-26',serverInfo:{name:'loka-market',version:'1.0'},capabilities:{tools:{}}}});if(q.method==='ping')return reply({result:{}});if(q.method==='tools/list')return reply({result:{tools:allowed.map(name=>({name,description:'Read Loka market data: '+name,inputSchema:{type:'object',properties:name==='get_startup'?{slug:{type:'string'}}:name==='render_startups'?{slugs:{type:'array',items:{type:'string'}}}:{},additionalProperties:true}}))}});if(q.method==='tools/call'&&allowed.includes(q.params?.name)){let value=tool(q.params.name,q.params.arguments||{});return reply({result:{content:[{type:'text',text:JSON.stringify(value??'Unknown startup')}],isError:value===undefined}})}return reply({error:{code:-32601,message:'Unknown method or tool'}})}
+if(path==='/api/v1/startups')return json(await directoryTool(env.DB,'list_startups',p));
+if(path.startsWith('/api/v1/startups/')){let item=await directoryTool(env.DB,'get_startup',{slug:path.split('/').pop()});return item?json({data:item}):json({error:'Unknown startup'},404)}
+if(['/api/ai','/api/ai/discovery'].includes(path))return json(await directoryTool(env.DB,path.endsWith('discovery')?names[0]:names[1],{}));
+if(['/api/mcp','/api/mcp/discovery'].includes(path)){if(request.method!=='POST')return json({error:'POST JSON-RPC requests'},405);let q;try{q=await request.json()}catch{return json({error:'Invalid JSON'},400)}if(!q||typeof q!=='object')return json({error:'Invalid request'},400);let allowed=path.endsWith('discovery')?names.slice(0,2):names,reply=x=>json({jsonrpc:'2.0',id:q.id,...x});if(q.method?.startsWith('notifications/'))return new Response(null,{status:202});if(q.method==='initialize')return reply({result:{protocolVersion:'2025-03-26',serverInfo:{name:'loka-market',version:'1.0'},capabilities:{tools:{}}}});if(q.method==='ping')return reply({result:{}});if(q.method==='tools/list')return reply({result:{tools:allowed.map(name=>({name,description:'Read Loka market data: '+name,inputSchema:{type:'object',properties:name==='get_startup'?{slug:{type:'string'}}:name==='render_startups'?{slugs:{type:'array',items:{type:'string'}}}:{},additionalProperties:true}}))}});if(q.method==='tools/call'&&allowed.includes(q.params?.name)){let value=await directoryTool(env.DB,q.params.name,q.params.arguments||{});return reply({result:{content:[{type:'text',text:JSON.stringify(value??'Unknown startup')}],isError:value===undefined}})}return reply({error:{code:-32601,message:'Unknown method or tool'}})}
 return json({error:'Not found'},404)}};
 
 const PRIVY_APP='cmmn4pr2v05400cjmn7csjfoc';

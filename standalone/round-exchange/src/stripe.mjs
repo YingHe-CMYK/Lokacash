@@ -80,6 +80,15 @@ export async function claimApi(request,env){
  const proof=await dns.json();
  if(!proof.Answer?.some(x=>x.type===16&&x.data.replaceAll('"','')==='loka='+s.token))return reply({error:'DNS record not visible yet. Check the record and retry.'},403);
  if(u.pathname==='/api/stripe/verify')return reply({verified:true});
+ if(u.pathname==='/api/stripe/operating'){
+  const {kind,month,amount,total,source}=await request.json();
+  const usdMetric=kind==='margin'||kind==='concentration';
+  if((!usdMetric&&kind!=='renewal')||typeof month!=='string'||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)||month>=new Date().toISOString().slice(0,7)||!Number.isFinite(total)||total<=0||!Number.isFinite(amount)||amount<0||(kind!=='margin'&&amount>total)||(kind==='renewal'&&(!Number.isSafeInteger(amount)||!Number.isSafeInteger(total))))return reply({error:'Check the completed month and calculation inputs.'},400);
+  let url;try{url=new URL(source)}catch{return reply({error:'Enter a public HTTPS source URL.'},400)}
+  if(url.protocol!=='https:'||url.username||url.password||url.href.length>1500)return reply({error:'Enter a public HTTPS source URL.'},400);
+  await env.DB.prepare('INSERT OR REPLACE INTO operating_metrics VALUES(?,?,?,?,?,?,?)').bind(domain,kind,month,amount,total,url.href,new Date().toISOString().slice(0,10)).run();
+  return reply({message:'Published'});
+ }
  if(u.pathname==='/api/stripe/disconnect'){await env.DB.prepare('DELETE FROM stripe_sources WHERE domain=?').bind(domain).run();return reply({message:'Disconnected. Dated public observations remain visible.'})}
  if(u.pathname!=='/api/stripe/connect')return reply({error:'Unknown action.'},404);
  const {key}=await request.json();

@@ -265,7 +265,7 @@ async function discoveredCompany(id,route){
  try{
    const response=await fetch('/api/discovery/'+encodeURIComponent(decodeURIComponent(id||'')));
    if(!response.ok)throw Error(response.status===404?'Company not found.':'Company details are temporarily unavailable.');
-   const {project:p,rounds,history=[]}=await response.json();
+   const {project:p,rounds,history=[],operating=[]}=await response.json();
    if(location.hash!==route)return;
    const external=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
    const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
@@ -289,7 +289,7 @@ async function discoveredCompany(id,route){
      '<div><small>MRR growth · MoM</small><b class="change-quote '+changeClass+'">'+esc(growth)+'</b>'+(p.growth!=null?'<span>'+esc(period)+'</span>':'')+'</div>'+
      '<div><small>Financial data as of</small><b class="date-quote">'+esc(asof||'Not disclosed')+'</b>'+(p.metric_source?external(p.metric_source,sourceName):'')+'</div></div>'+
      (rounds.length?'<section class="open-rounds"><h2>Open financing rounds</h2>'+rounds.map(r=>'<p>'+esc(r.name)+' · '+usd(r.available)+' available'+(r.valuation>0?' · Pre-money valuation '+usd(r.valuation):'')+' '+link('financing/'+r.id,'Apply for allocation')+'</p>').join('')+'</section>':'<section class="open-rounds"><h2>Financing availability</h2><p>No open allocation listed on Loka.</p></section>')+
-     '<section class="company-about"><h2>Revenue evidence</h2><p>'+evidence+'</p><p>Before sizing an investment, ask for customer retention, the share of revenue from the largest customer, and margin after model and delivery costs.</p></section><section class="mrr-trend"></section><section class="company-about"><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
+     '<section class="company-about"><h2>Revenue evidence</h2><p>'+evidence+'</p></section><section class="mrr-trend"></section><section class="company-about"><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
    const claim=document.createElement('details');
    claim.innerHTML='<summary>Claim company &amp; sync Stripe</summary><p>Verify control of the company domain, then publish USD subscription MRR. Only aggregate figures and dates are public.</p><button type="button">Start domain verification</button><pre></pre><div hidden><button type="button">Verify TXT record</button></div><fieldset hidden><legend>Stripe revenue connection</legend><p>Create a live restricted Stripe key with read access to account details and subscriptions. Leave all write permissions disabled. The Stripe business website must match this domain. Fixed USD active and past-due subscriptions are normalized monthly. Metered usage is excluded. Growth appears once a comparable prior-month snapshot exists.</p><input type="password" autocomplete="off" aria-label="Restricted Stripe key"><button type="button">Connect &amp; publish MRR</button> <button type="button">Disconnect</button></fieldset><p role="status"></p>';
    host.querySelector('.source-panel').append(claim);
@@ -300,13 +300,38 @@ async function discoveredCompany(id,route){
      try{
       const response=await fetch('/api/stripe/'+action+'?domain='+encodeURIComponent(p.domain),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='connect'?{key:input.value.trim()}:{})});
       const data=await response.json();if(!response.ok)throw Error(data.error);
-      if(action==='start'){claim.querySelector('pre').textContent='Create DNS TXT record: '+data.record+'\nValue: '+data.value;verify.parentElement.hidden=false;claim.querySelector('fieldset').hidden=true;}
-      if(action==='verify')claim.querySelector('fieldset').hidden=false;
+      if(action==='start'){claim.querySelector('pre').textContent='Create DNS TXT record: '+data.record+'\nValue: '+data.value;verify.parentElement.hidden=false;claim.querySelector('fieldset').hidden=true;editor.hidden=true;}
+      if(action==='verify'){claim.querySelector('fieldset').hidden=false;editor.hidden=false}
       status.textContent=data.message||(action==='verify'?'Domain verified.':'Check DNS after saving the record.');
       if(action==='connect')location.reload();
      }catch(error){status.textContent=error.message}finally{input.value='';button.disabled=false}
     };
    }
+   const specs={
+    renewal:['Customer renewal rate','Customers who renewed','Customers due for renewal','Customers who renewed ÷ customers due for renewal'],
+    concentration:['Largest customer revenue share','Largest customer revenue (USD)','Total revenue (USD)','Largest customer revenue ÷ total revenue'],
+    margin:['Gross margin after delivery costs','Total direct costs, including model usage and delivery labor (USD)','Total revenue (USD)','(Revenue − all direct costs, including model usage and delivery labor) ÷ revenue']
+   };
+   const section=document.createElement('section');section.className='company-about';
+   section.innerHTML='<h2>Operating metrics</h2>'+Object.entries(specs).map(([key,[title,,,formula]])=>{
+    const m=operating.find(r=>r.kind===key);
+    const result=m?((key==='margin'?1-m.amount/m.total:m.amount/m.total)*100).toLocaleString('en-US',{maximumFractionDigits:2})+'%':'Not disclosed';
+    return '<article><h3>'+title+' · '+result+'</h3><p>'+esc(formula)+'</p>'+(m?'<p>'+esc(m.month)+' · '+esc(specs[key][1])+': '+esc(m.amount)+' · '+esc(specs[key][2])+': '+esc(m.total)+' · '+external(m.source,'Founder disclosure')+' · Published '+esc(m.published)+'</p>':'')+'</article>'
+   }).join('')+'<button type="button">Claim company to add figures</button>';
+   host.querySelector('.mrr-trend').before(section);
+   const reviewSource={"gojiberry.ai": "https://www.ycombinator.com/launches/Pm3-gojiberryai-ai-gtm-brain-that-detects-buying-intent-runs-conversations-and-books-qualified-demos-automatically", "patientdesk.ai": "https://www.ycombinator.com/launches/Pka-patientdesk-ai-ai-native-operating-system-for-dental-clinics", "screenpipe.com": "https://www.linkedin.com/posts/louis030195_screenpipe-just-went-from-15k-to-50k-mrr-activity-7432061796900855809-JfKr", "sutrix.ai": "https://www.ycombinator.com/launches/WbF-sutrix-helping-healthcare-providers-monetize-clinical-data", "localrank.so": "https://localrank.so/open/", "moltsets.com": "https://moltsets.baremetrics.com/stats/mrr?end_date=2026-12-02&start_date=2026-10-31", "userscom.com": "https://www.userscom.com/open", "kolbo.ai": "https://www.linkedin.com/posts/zohar-vanunu-a6b62828b_im-honored-to-be-speaking-at-the-next-event-activity-7505518654982094849-I6Lm"}[p.domain];
+   if(reviewSource)section.querySelector('h2').insertAdjacentHTML('afterend','<p>Public sources checked 2026-12-02 · '+external(p.url,'Company website')+' · '+external(reviewSource,'Revenue disclosure')+'</p>');
+   section.querySelector('button').onclick=()=>{claim.open=true;claim.scrollIntoView({block:'center'});start.focus()};
+   const editor=document.createElement('form');editor.className='form';editor.hidden=true;
+   editor.innerHTML='<h3>Publish operating figures</h3><label>Metric<select name="kind">'+Object.entries(specs).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('')+'</select></label><label>Completed reporting month<input type="month" name="month" required></label><label><span></span><input type="number" name="amount" min="0" step="any" required></label><label><span></span><input type="number" name="total" min="0" step="any" required></label><label>Public evidence URL<input name="source" type="url" placeholder="https://" required></label><button>Publish founder disclosure</button><p role="status"></p>';
+   const fields=editor.elements;
+   fields.kind.onchange=()=>{const spec=specs[fields.kind.value];editor.querySelectorAll('label span').forEach((s,i)=>s.textContent=spec[i+1]);fields.amount.value='';fields.total.value=''};
+   fields.kind.onchange();claim.append(editor);
+   editor.onsubmit=async e=>{e.preventDefault();const status=editor.querySelector('[role=status]');try{
+    const data=Object.fromEntries(new FormData(editor));data.amount=Number(data.amount);data.total=Number(data.total);
+    const r=await fetch('/api/stripe/operating?domain='+encodeURIComponent(p.domain),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(!r.ok)throw Error((await r.json()).error);location.reload()
+   }catch(err){status.textContent=err.message}};
    const points=history.length?history:p.mrr!=null&&asof&&p.metric_source?[{period:asof,amount:p.mrr,source:p.metric_source,basis:sourceName}]:[];
    drawMrrTrend(host.querySelector('.mrr-trend'),points,usd);
  }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}

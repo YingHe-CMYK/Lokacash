@@ -18,7 +18,7 @@ main:has(.ranking-panel){max-width:1280px;padding:32px 32px 64px}
 .rank-cover.exchange-cover{padding:0;background:none;border-radius:0;color:var(--fg);overflow:visible}
 .rank-cover.exchange-cover:before{display:none}
 .rank-cover.exchange-cover h1{font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.6px}
-main:has(.ranking-panel) .market-nav{gap:24px;justify-content:flex-start;border-bottom:1px solid var(--line);padding:0;margin:12px 0 20px}
+main:has(.ranking-panel) .market-nav{gap:24px;justify-content:center;border-bottom:1px solid var(--line);padding:0;margin:12px 0 20px}
 main:has(.ranking-panel) .market-nav :is(button,a){border-radius:0;background:none;padding:10px 0;font-size:14px;font-weight:500;color:var(--muted)}
 main:has(.ranking-panel) .market-nav .current-rank{color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
 .market-highlights{gap:16px}.market-highlights article{padding:16px 20px;border-color:var(--line);border-radius:16px}

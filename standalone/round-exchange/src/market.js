@@ -633,7 +633,16 @@ function drawMrrTrend(section,points,usd){
    const now=new Date(),cut=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),monthly?1:now.getUTCDate()));
    if(monthly)cut.setUTCMonth(cut.getUTCMonth()-n+1);else cut.setUTCDate(cut.getUTCDate()-n+1);
    const rows=points.filter(p=>!n||stamp(p)>=cut.getTime());
-   if(!rows.length){plot.textContent='No disclosures in this range.';info.replaceChildren();return}
+   if(!rows.length){
+    plot.textContent='No disclosures in this range.';
+    const latest=points.at(-1);
+    const reveal=document.createElement('button');
+    reveal.type='button';
+    reveal.textContent='View last disclosure · '+latest.period;
+    reveal.onclick=()=>{show(0);plot.querySelector('svg')?.focus()};
+    info.replaceChildren(reveal);
+    return;
+   }
    const times=rows.map(stamp),values=rows.map(p=>p.amount),lo=Math.min(...values),hi=Math.max(...values),w=Math.max(280,section.clientWidth),left=66,right=w-18;
    const x=i=>rows.length===1?(left+right)/2:left+(right-left)*(times[i]-times[0])/(times.at(-1)-times[0]);
    const y=i=>hi===lo?88:152-128*(values[i]-lo)/(hi-lo);

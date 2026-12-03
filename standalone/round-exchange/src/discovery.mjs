@@ -17,12 +17,21 @@ function identity(url) {
 function clean(s) {
   return (s||'').replace(/<[^>]*>/g,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g,' ').trim();
 }
+function retryError(response) {
+  const error = new Error('Website returned HTTP ' + response.status);
+  const value = response.headers.get('Retry-After')?.trim();
+  if (value) {
+    const timestamp = /^\d+$/.test(value) ? Date.now() + Number(value) * 1000 : Date.parse(value);
+    if (Number.isSafeInteger(timestamp) && timestamp < 8.64e15) error.retryAt = timestamp;
+  }
+  return error;
+}
 export async function inspect(input) {
   let url=publicSite(input);
   for(let redirect=0;redirect<4;redirect++){
     const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(9000),headers:{Accept:'text/html'}});
     if(response.status>=300 && response.status<400){await response.body?.cancel();url=publicSite(new URL(response.headers.get('location'),url));continue}
-    if(response.status===429 || response.status>=500 || response.status===403){await response.body?.cancel();throw Error('Retry website')}
+    if([403,408,425,429].includes(response.status) || response.status>=500){await response.body?.cancel();throw retryError(response)}
     if(!response.ok || !response.headers.get('content-type')?.includes('text/html')){await response.body?.cancel();return}
     const reader=response.body.getReader(), decoder=new TextDecoder();let html='',size=0;
     try{while(size<180000 && !/<\/head>/i.test(html)){const {done,value}=await reader.read();if(done)break;size+=value.length;html+=decoder.decode(value,{stream:true})}}finally{await reader.cancel()}
@@ -92,7 +101,7 @@ export async function syncDiscovery(db){
         let website=row.url;
         if(source==='闷声赚美金'){
           const profile=await fetch(row.url,{signal:AbortSignal.timeout(9000)});
-          if(!profile.ok)throw Error('Directory profile unavailable');
+          if(!profile.ok)throw retryError(profile);
           website=(await profile.text()).match(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>\s*官网/i)?.[1];
         }
         const p=website && await inspect(website);
@@ -100,8 +109,8 @@ export async function syncDiscovery(db){
           domain=p.domain;
           writes.push(db.prepare('INSERT INTO discovery_projects(domain,name,category,description,url,added_at,founder,founder_source) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET founder=COALESCE(discovery_projects.founder,excluded.founder),founder_source=COALESCE(discovery_projects.founder_source,excluded.founder_source)').bind(p.domain,p.name,p.category,p.description,p.url,stamp,p.founder,p.founder?p.url:null));
         }
-      }catch{retry=true;failures++;due=now+Math.min(86400000,900000*2**Math.min(row.attempts,7))}
-      writes.push(db.prepare('UPDATE discovery_queue SET due=?,attempts=? WHERE url=?').bind(due,due<now+30*86400000?row.attempts+1:0,row.url));
+      }catch(error){retry=true;failures++;due=Math.max(error?.retryAt||0,now+Math.min(86400000,900000*2**Math.min(row.attempts,7)))}
+      writes.push(db.prepare('UPDATE discovery_queue SET due=?,attempts=? WHERE url=?').bind(due,retry?row.attempts+1:0,row.url));
       // D1 runs the audit and the project upsert in one transaction.
       writes.unshift(db.prepare(`INSERT INTO discovery_outcomes(started_at,source,url,domain,outcome)
         VALUES(?,?,?,?,CASE WHEN ? THEN 'retry' WHEN ? IS NULL THEN 'skipped'

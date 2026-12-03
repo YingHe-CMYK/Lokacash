@@ -15,7 +15,10 @@ function identity(url) {
   return url.hostname.replace(/^www\./,'');
 }
 function clean(s) {
-  return (s||'').replace(/<[^>]*>/g,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g,' ').trim();
+  return (s||'').replace(/<[^>]*>/g,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&apos;/gi,"'").replace(/&nbsp;/gi,' ').replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(entity,digits)=>{
+    const n=digits[0].toLowerCase()==='x'?parseInt(digits.slice(1),16):Number(digits);
+    return n>0 && n<=0x10ffff && !(n>=0xd800 && n<=0xdfff)?String.fromCodePoint(n):entity;
+  }).replace(/\s+/g,' ').trim();
 }
 function retryError(response) {
   const error = new Error('Website returned HTTP ' + response.status);

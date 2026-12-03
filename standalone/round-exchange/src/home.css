@@ -22,9 +22,7 @@ main:has(.ranking-panel) .market-nav{gap:24px;justify-content:center;border-bott
 main:has(.ranking-panel) .market-nav :is(button,a){border-radius:0;background:none;padding:10px 0;font-size:14px;font-weight:500;color:var(--muted)}
 main:has(.ranking-panel) .market-nav .current-rank{color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
 .market-highlights{gap:16px}.market-highlights article{padding:16px 20px;border-color:var(--line);border-radius:16px}
-.market-highlights [data-highlight="mrr"]{background:#edf1ff;border-color:#d5ddf4;--highlight-ink:#3f548d}
-.market-highlights [data-highlight="new"]{background:#e8f7ef;border-color:#cfe7d9;--highlight-ink:#31634d}
-.market-highlights [data-highlight="growth"]{background:#fff2e5;border-color:#f0dcc5;--highlight-ink:#815430}
+.market-highlights article[data-highlight]{background:white;border-color:#dfdfdf;--highlight-ink:#424242}
 .market-highlights .highlight-title :is(a,button){color:var(--highlight-ink)}
 .market-highlights .highlight-row:focus-visible,.market-highlights .highlight-title :focus-visible{outline:2px solid var(--highlight-ink);outline-offset:2px}
 .highlight-title{margin:0 0 8px}.highlight-title strong{font-size:16px;line-height:24px}.highlight-title :is(a,button){font:500 12px/16px "Loka Plex",Arial,sans-serif;color:var(--muted)}
@@ -145,5 +143,9 @@ main#app .operating-title h2{margin:0}.operating-title button{min-height:44px;ba
 .market-highlights .highlight-title{border-bottom:1px solid color-mix(in srgb,var(--highlight-ink) 20%,transparent);padding-bottom:9px}
 .market-highlights .highlight-row{height:auto;min-height:40px;gap:5px}.market-highlights .project-label{display:flex;align-items:center}.market-highlights .project-label>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .market-highlights [data-highlight=mrr] .rank-no{color:var(--highlight-ink);font-size:11px;width:13px;flex:none}.market-highlights [data-highlight=mrr] .highlight-row:first-of-type b{font-size:18px}
-.market-highlights [data-highlight=new] .highlight-row b{color:var(--highlight-ink);font-size:11px;border:1px solid #bad8c8;border-radius:20px;padding:2px 7px;white-space:nowrap}
-.market-highlights [data-highlight=growth] .highlight-row b{background:#fff9f2;color:#74401e;border-radius:5px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.market-highlights [data-highlight=new] .highlight-row b{color:var(--highlight-ink);font-size:11px;border:1px solid #ddd;border-radius:20px;padding:2px 7px;white-space:nowrap}
+.market-highlights [data-highlight=growth] .highlight-row b{background:#f2f2f2;color:#252525;border-radius:5px;padding:2px 7px;font-variant-numeric:tabular-nums}
+
+.market-highlights article[data-highlight]{border-radius:10px;border-top:2px solid #242424}.market-highlights .highlight-title strong{letter-spacing:-.035em;font-size:19px}.market-highlights .highlight-row b{font-variant-numeric:tabular-nums}
+.project-sections{display:flex;gap:clamp(10px,3vw,32px);border-bottom:1px solid #ddd;margin:24px 0 18px}.project-sections button{border:0;background:transparent;border-radius:0;padding:12px 2px;min-height:44px;font-weight:600;color:#626262}.project-sections button[aria-selected=true]{color:#101010;box-shadow:inset 0 -3px #101010}
+.project-pane[hidden]{display:none}.project-pane .background-copy{max-width:72ch;line-height:1.65}.project-pane dl{margin:16px 0}

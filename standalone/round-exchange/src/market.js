@@ -505,7 +505,17 @@ async function publicResearchPage(key,category){
    host.innerHTML='<div class="tiles">'+['First company','Second company'].map(t=>'<label>'+t+' <select>'+options+'</select></label>').join('')+'</div><div class="grid"></div>';
    const selects=[...host.querySelectorAll('select')];if(sorted.length>1)selects[1].selectedIndex=1;
    function compare(){host.querySelector('.grid').innerHTML=selects.map(el=>sorted[el.selectedIndex]).filter(Boolean).map(p=>panel(anchor(p)+'<p>'+esc(p.description)+'</p>'+metric('MRR',moneyOrDash(p.mrr))+metric('MoM growth',Number.isFinite(p.growth)?p.growth+'%':'Not disclosed')+metric('Disclosure date',p.metric_date?.slice(0,10)||'Not disclosed')+evidenceLink(p))).join('')}
-   selects.forEach(el=>el.onchange=compare);compare();return;
+   const selectedDomains=(category||'').split(',');
+   selectedDomains.forEach((domain,i)=>{
+    const index=sorted.findIndex(project=>project.domain===domain);
+    if(selects[i] && index>=0)selects[i].selectedIndex=index;
+   });
+   for(const select of selects)select.onchange=()=>{
+    const pair=selects.map(el=>encodeURIComponent(sorted[el.selectedIndex].domain));
+    history.replaceState(history.state,'','#compete/'+pair.join(','));
+    compare();
+   };
+   compare();return;
   }
   host.innerHTML='<label>Search directory <input type="search" placeholder="Company, founder or category"></label><p role="status"></p><div class="research-list"></div><button type="button">Show more</button>';
   const input=host.querySelector('input'),button=host.querySelector('button');let limit=50;

@@ -22,6 +22,11 @@ main:has(.ranking-panel) .market-nav{gap:24px;justify-content:center;border-bott
 main:has(.ranking-panel) .market-nav :is(button,a){border-radius:0;background:none;padding:10px 0;font-size:14px;font-weight:500;color:var(--muted)}
 main:has(.ranking-panel) .market-nav .current-rank{color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
 .market-highlights{gap:16px}.market-highlights article{padding:16px 20px;border-color:var(--line);border-radius:16px}
+.market-highlights [data-highlight="mrr"]{background:#edf1ff;border-color:#d5ddf4;--highlight-ink:#3f548d}
+.market-highlights [data-highlight="new"]{background:#e8f7ef;border-color:#cfe7d9;--highlight-ink:#31634d}
+.market-highlights [data-highlight="growth"]{background:#fff2e5;border-color:#f0dcc5;--highlight-ink:#815430}
+.market-highlights .highlight-title :is(a,button){color:var(--highlight-ink)}
+.market-highlights .highlight-row:focus-visible,.market-highlights .highlight-title :focus-visible{outline:2px solid var(--highlight-ink);outline-offset:2px}
 .highlight-title{margin:0 0 8px}.highlight-title strong{font-size:16px;line-height:24px}.highlight-title :is(a,button){font:500 12px/16px "Loka Plex",Arial,sans-serif;color:var(--muted)}
 .highlight-row{height:32px;padding:0;font-size:14px}.highlight-row b{font-weight:500}
 .ranking-panel{margin-top:32px}.ranking-panel .bar{gap:16px;padding-bottom:16px}.ranking-panel .bar h2{font-size:24px;line-height:32px;font-weight:600}

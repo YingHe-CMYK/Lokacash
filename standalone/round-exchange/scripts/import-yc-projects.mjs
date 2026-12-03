@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {inspect} from '../src/discovery.mjs';
 const [input,output]=process.argv.slice(2);
-const eligible=JSON.parse(fs.readFileSync(input)).filter(p=>p.status==='Active'&&p.website&&/\bagent(?:ic|s)?\b/i.test([p.one_liner,p.long_description].join(" "))).sort((a,b)=>b.launched_at-a.launched_at);
+const eligible=JSON.parse(fs.readFileSync(input)).filter(p=>p.status==='Active'&&p.website&&/\b(?:agent(?:ic|s)?|AI|artificial intelligence)\b/i.test([p.one_liner,p.long_description].join(" "))).sort((a,b)=>b.launched_at-a.launched_at);
 const projects=new Map();
 let pos=0;
 async function ycFounders(company, domain) {

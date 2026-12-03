@@ -62,7 +62,9 @@ export async function inspect(input) {
       }catch{}
     }
     if(domain==='rewritebar.com' && /I’m Mathias/.test(clean(html)))founder='Mathias';
-    return {founder,domain,name:name.slice(0,100),category:/\bagent(?:s|ic)?\b/i.test(evidence)?'AI agents':'AI products',description:description.split(/\s+/).slice(0,24).join(' ')+(description.split(/\s+/).length>24?'…':''),url:url.href};
+    // An audience such as “for insurance agents” does not describe a software agent.
+    const productEvidence=evidence.replace(/\b(?:for|helps?|serves?|used by|built for)\s+(?:insurance|real[- ]estate|travel|leasing|mortgage|support|sales)\s+agents?\b/gi,'');
+    return {founder,domain,name:name.slice(0,100),category:/\bagent(?:s|ic)?\b/i.test(productEvidence)?'AI agents':'AI products',description:description.split(/\s+/).slice(0,24).join(' ')+(description.split(/\s+/).length>24?'…':''),url:url.href};
   }
 }
 export async function syncDiscovery(db){

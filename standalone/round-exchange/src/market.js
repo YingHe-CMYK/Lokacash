@@ -557,7 +557,15 @@ async function cashflowMarket(){
  shell('Cash flow market',group([['market-overview','Market overview'],['agent-data','Agent data'],['yield-estimate','Yield calculator']])+'<div class="panel"><label>Round status <select id="marketState"><option>All</option><option>Open</option><option>Fully allocated</option></select></label></div><section id="roundResults" aria-live="polite">Loading rounds…</section>');app.dataset.surface='acquire';
  const target=app.querySelector('#roundResults'),filter=app.querySelector('#marketState');
  try{const {rounds}=await roundApi('market');
- function draw(){const selected=rounds.filter(r=>filter.value==='All'||(r.available?'Open':'Fully allocated')===filter.value);target.innerHTML=selected.map(r=>{const confirmed=r.allocation-r.available;return panel(link('financing/'+r.id,r.name)+'<p>'+esc(r.description)+'</p><small>'+esc(r.sector)+'</small><div class="figures">'+metric('MRR',fmt(r.mrr))+metric('Available',fmt(r.available))+metric('Confirmed',fmt(confirmed))+'</div><progress aria-label="Confirmed allocation" max="'+r.allocation+'" value="'+confirmed+'"></progress> '+Math.round(100*confirmed/r.allocation)+'% allocated')}).join('')||panel('No publicly listed rounds match this view.')}
+ if(!rounds.length){
+  filter.closest('.panel').hidden=true;
+  target.innerHTML=panel('<p>No public financing rounds are listed.</p>'+link('new-projects','Explore companies'));
+  return;
+ }
+ function draw(){const selected=rounds.filter(r=>filter.value==='All'||(r.available?'Open':'Fully allocated')===filter.value);target.innerHTML=selected.map(r=>{const confirmed=r.allocation-r.available;return panel(link('financing/'+r.id,r.name)+'<p>'+esc(r.description)+'</p><small>'+esc(r.sector)+'</small><div class="figures">'+metric('MRR',fmt(r.mrr))+metric('Available',fmt(r.available))+metric('Confirmed',fmt(confirmed))+'</div><progress aria-label="Confirmed allocation" max="'+r.allocation+'" value="'+confirmed+'"></progress> '+Math.round(100*confirmed/r.allocation)+'% allocated')}).join('')||panel('<p>No '+esc(filter.value.toLowerCase())+' rounds match this filter.</p><button type="button" data-reset>Show all rounds</button>');
+  const reset=target.querySelector('[data-reset]');
+  if(reset)reset.onclick=()=>{filter.value='All';draw();filter.focus()};
+ }
  filter.onchange=draw;draw()}catch(e){roundMessage(target,e)}
 }
 

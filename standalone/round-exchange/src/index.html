@@ -36,6 +36,7 @@ function companyLogo(p){
  const initial=Array.from(p.name||'?')[0].toUpperCase();
  return '<span class="project-logo" aria-hidden="true">'+esc(initial)+'<img alt="" loading="lazy" src="/company-icon/'+encodeURIComponent(p.domain)+'" onerror="this.remove()"></span>';
 }
+var savedLeaderboard;
 function home(){let all=rows(),open=all.map((r,i)=>i).filter(i=>remaining(i)>0);app.innerHTML='<div class="exchange-cover rank-cover"><div><section class="market-intro"><h1>AI-Native Cash Flow Exchange</h1><p>Founders raise capital by showing how their companies earn revenue, and institutional investors can review the underlying records and financing terms, then apply to invest. <a href="#cashflow-market">View open rounds →</a></p></section><form class="market-search" role="search"><a href="#add-startup"><span aria-hidden="true">＋</span> Add startup</a></form></div></div><div class="market-nav"><a href="#acquire">Buy/sell</a><a href="#stats">Stats</a><a href="#dashboard">Dashboard</a></div>'+recentListings()+recentListings(true)+'<section><div class="bar"><h2 id="leaderboard">Revenue leaderboard</h2><div><input id="query" aria-label="Search companies" placeholder="Search companies"><select id="filter" aria-label="Round status"><option>All companies</option><option>Open rounds</option></select><select aria-label="Rank companies by" id="ranking"><option value="mrr">Highest MRR</option><option value="growth">Fastest monthly growth</option><option value="allocation">Largest open allocation</option></select></div></div><div class="table"><table><thead><tr><th>#</th><th>Company</th><th>Founder</th><th title="Monthly recurring revenue in USD">MRR</th><th>MoM growth</th><th>Open allocation</th></tr></thead><tbody id="body"></tbody></table></div></section><section><h2>Open rounds</h2><div class="cards">'+open.slice().reverse().slice(0,3).map(i=>'<button class="card" onclick="go('+i+')"><div class="line"><strong>'+logo(i)+esc(all[i][0])+'</strong><span class="tag">Open</span></div><p class="muted small">'+esc(all[i][2])+'</p><b>'+fmt(remaining(i))+'</b> available</button>').join('')+'</div></section>';const rounds=app.lastElementChild,board=app.querySelector('#leaderboard').closest('section'),nav=app.querySelector('.market-nav');nav.after(board,rounds);board.classList.add('ranking-panel');
  const sorter=document.getElementById('ranking');let direction=-1,real=[],failed=false,ready=false;
  const overview=document.createElement('div');overview.className='market-highlights';overview.setAttribute('aria-label','Market highlights');board.before(overview);
@@ -64,6 +65,15 @@ function home(){let all=rows(),open=all.map((r,i)=>i).filter(i=>remaining(i)>0);
  pager.innerHTML='<button type="button">Previous</button> <span aria-live="polite"></span> <button type="button">Next</button>';
  board.append(pager);
  let page=0,lastView='';
+ if(savedLeaderboard){
+  query.value=savedLeaderboard.search;ranking.value=savedLeaderboard.metric;
+  direction=savedLeaderboard.direction;filter.selectedIndex=savedLeaderboard.filter;page=savedLeaderboard.page;
+  lastView=[ranking.value,direction,query.value,filter.selectedIndex].join('|');
+ }
+ board.addEventListener('click',event=>{
+  if(event.target.closest('a.name[href^="#company/"]'))savedLeaderboard={search:query.value,metric:ranking.value,direction,filter:filter.selectedIndex,page};
+ });
+
  const size=50,[prev,next]=pager.querySelectorAll('button');
  function turn(delta){page+=delta;paint();board.scrollIntoView({block:'start'})}
  prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);

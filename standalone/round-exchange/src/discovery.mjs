@@ -87,6 +87,7 @@ export async function syncDiscovery(db){
     for(const row of results){
       let due=now+30*86400000;
       const writes=[];
+      let domain=null, retry=false;
       try{
         let website=row.url;
         if(source==='闷声赚美金'){
@@ -96,10 +97,16 @@ export async function syncDiscovery(db){
         }
         const p=website && await inspect(website);
         if(p){
+          domain=p.domain;
           writes.push(db.prepare('INSERT INTO discovery_projects(domain,name,category,description,url,added_at,founder,founder_source) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET founder=COALESCE(discovery_projects.founder,excluded.founder),founder_source=COALESCE(discovery_projects.founder_source,excluded.founder_source)').bind(p.domain,p.name,p.category,p.description,p.url,stamp,p.founder,p.founder?p.url:null));
         }
-      }catch{failures++;due=now+Math.min(86400000,900000*2**Math.min(row.attempts,7))}
+      }catch{retry=true;failures++;due=now+Math.min(86400000,900000*2**Math.min(row.attempts,7))}
       writes.push(db.prepare('UPDATE discovery_queue SET due=?,attempts=? WHERE url=?').bind(due,due<now+30*86400000?row.attempts+1:0,row.url));
+      // D1 runs the audit and the project upsert in one transaction.
+      writes.unshift(db.prepare(`INSERT INTO discovery_outcomes(started_at,source,url,domain,outcome)
+        VALUES(?,?,?,?,CASE WHEN ? THEN 'retry' WHEN ? IS NULL THEN 'skipped'
+        WHEN EXISTS(SELECT 1 FROM discovery_projects WHERE domain=?) THEN 'existing' ELSE 'added' END)`)
+        .bind(stamp,source,row.url,domain,Number(retry),domain,domain));
       await db.batch(writes);count++;
     }
   }

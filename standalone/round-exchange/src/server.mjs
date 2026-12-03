@@ -201,8 +201,10 @@ async function sharedApi(req,db,path){
  const result=await q('INSERT INTO subscriptions(id,round_id,investor,amount,question) SELECT ?,id,?,?,? FROM shared_rounds WHERE id=? AND '+avail+'>=? ON CONFLICT(round_id,investor) DO NOTHING',id(),key,data.amount,data.question,rid,data.amount).run();
  return result.meta.changes?reply({ok:true}):reply({error:'Already submitted or insufficient remaining allocation. Refresh the round.'},409)}
  if(action==='confirm'&&post&&round.is_owner){
- const result=await q('UPDATE subscriptions SET confirmed=amount WHERE id=? AND round_id=? AND confirmed=0 AND amount<=(SELECT '+avail+' FROM shared_rounds WHERE id=?)',String(data.id),rid,rid).run();
- return result.meta.changes?reply({ok:true}):reply({error:'Already confirmed or insufficient allocation.'},409)}
+ const amount=data.amount===undefined?null:data.amount;
+ if(data.amount!==undefined&&!money(amount))return reply({error:'Enter a positive whole-dollar allocation.'},400);
+ const result=await q('UPDATE subscriptions SET confirmed=COALESCE(?1,amount) WHERE id=?2 AND round_id=?3 AND confirmed=0 AND COALESCE(?1,amount)<=amount AND COALESCE(?1,amount)<=(SELECT '+avail+' FROM shared_rounds WHERE id=?3)',amount,String(data.id),rid).run();
+ return result.meta.changes?reply({ok:true}):reply({error:'Check the requested amount and remaining round balance, or refresh if already confirmed.'},409)}
  return reply({error:'Action unavailable'},403)
  }catch{return reply({error:'Shared records are temporarily unavailable.'},503)}
 }

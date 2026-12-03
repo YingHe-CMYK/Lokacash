@@ -93,13 +93,27 @@ function home(){let all=rows(),open=all.map((r,i)=>i).filter(i=>remaining(i)>0);
  const metric=ranking.value;yearFilter.hidden=metric!=='mrr'||!!filter.selectedIndex;for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.rank===metric)); document.getElementById('leaderboard').textContent={name:'Company directory',mrr:'Revenue leaderboard',growth:'Growth leaderboard',allocation:'Allocation leaderboard'}[metric];
  if(metric!=='allocation' && !filter.selectedIndex){
    const q=query.value.trim().toLowerCase();
-   const matches=real.filter(p=>(metric==='name'||Number.isFinite(p[metric])) && (yearFilter.hidden||!yearFilter.value||p.metric_date?.slice(0,4)===yearFilter.value) && (p.name+' '+(p.founder||'')+' '+p.category).toLowerCase().includes(q));
+   const terms=q.split(/\s+/).filter(Boolean);
+   const candidates=real.filter(p=>{
+    const text=[p.name,p.domain,p.founder,p.category,p.description].join(' ').toLowerCase();
+    return terms.every(term=>text.includes(term));
+   });
+   const matches=candidates.filter(p=>(metric==='name'||Number.isFinite(p[metric])) && (yearFilter.hidden||!yearFilter.value||p.metric_date?.slice(0,4)===yearFilter.value));
    matches.sort((a,b)=>metric==='name'?direction*a.name.localeCompare(b.name):Number(Number.isFinite(b[metric]))-Number(Number.isFinite(a[metric]))||direction*(a[metric]-b[metric])||a.name.localeCompare(b.name));
    for(const btn of board.querySelectorAll('th button'))btn.parentElement.setAttribute('aria-sort',btn.dataset.field===metric?(direction===-1?'descending':'ascending'):'none');
    const start=page*size;
    pager.hidden=!matches.length;prev.disabled=page===0;next.disabled=start+size>=matches.length;
    pager.querySelector('span').textContent=(start+1)+'–'+Math.min(start+size,matches.length)+' of '+matches.length+' companies';
-   body.innerHTML=matches.slice(start,start+size).map((p,i)=>'<tr><td>'+(metric==='mrr'&&!Number.isFinite(p.mrr)?'—':start+i+1)+'</td><td><a class="name" href="#company/'+encodeURIComponent(p.domain)+'">'+companyLogo(p)+esc(p.name)+'</a><br><small>'+esc(p.category)+'</small></td><td>'+(p.founder_source?'<a href="'+esc(p.founder_source)+'" target="_blank" rel="noopener">'+founderFaces(p)+esc(p.founder)+'</a>':'—')+'</td><td>'+(p.mrr==null?'Not disclosed':'<a href="'+esc(p.metric_source)+'" title="'+esc(p.metric_date)+'">'+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2}).format(p.mrr)+'</a><br><small>'+esc(p.metric_date.slice(0,10))+' · '+esc(p.metric_basis||'Revenue source')+'</small>')+'</td><td>'+(p.growth==null?'—':'<a href="'+esc(p.metric_source)+'">'+esc(p.growth)+'%</a><br><small>'+esc(p.growth_period?.slice(0,23)||'Rolling 30 days')+'</small>')+'</td><td>—</td></tr>').join('')||'<tr><td colspan="6">'+(failed?'Directory unavailable.':!ready?'Loading companies…':q?'No matching companies.':'No published figures for this ranking yet.')+'</td></tr>';return;
+   body.innerHTML=matches.slice(start,start+size).map((p,i)=>'<tr><td>'+(metric==='mrr'&&!Number.isFinite(p.mrr)?'—':start+i+1)+'</td><td><a class="name" href="#company/'+encodeURIComponent(p.domain)+'">'+companyLogo(p)+esc(p.name)+'</a><br><small>'+esc(p.category)+'</small></td><td>'+(p.founder_source?'<a href="'+esc(p.founder_source)+'" target="_blank" rel="noopener">'+founderFaces(p)+esc(p.founder)+'</a>':'—')+'</td><td>'+(p.mrr==null?'Not disclosed':'<a href="'+esc(p.metric_source)+'" title="'+esc(p.metric_date)+'">'+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2}).format(p.mrr)+'</a><br><small>'+esc(p.metric_date.slice(0,10))+' · '+esc(p.metric_basis||'Revenue source')+'</small>')+'</td><td>'+(p.growth==null?'—':'<a href="'+esc(p.metric_source)+'">'+esc(p.growth)+'%</a><br><small>'+esc(p.growth_period?.slice(0,23)||'Rolling 30 days')+'</small>')+'</td><td>—</td></tr>').join('')||'<tr><td colspan="6">'+(failed?'Directory unavailable.':!ready?'Loading companies…':q?'No matching companies.':'No published figures for this ranking yet.')+'</td></tr>';
+   if(q && !matches.length && candidates.length){
+    const cell=body.querySelector('td');
+    cell.textContent='No results in this ranking. ';
+    const button=document.createElement('button');
+    button.type='button';button.textContent='View '+candidates.length+' matching '+(candidates.length===1?'company':'companies');
+    button.onclick=()=>{tabs.querySelector('[data-rank="name"]').click();body.querySelector('a.name')?.focus()};
+    cell.append(button);
+   }
+   return;
  }
  function value(i){if(metric==='allocation')return remaining(i);if(metric==='growth')return i<base.length?all[i][4]:null;return all[i][3]}
  const indices=all.map((_,i)=>i).filter(i=>(all[i][0]+' '+all[i][1]+' '+meta(i).founder).toLowerCase().includes(query.value.toLowerCase())&&(!filter.selectedIndex||remaining(i)>0)&&value(i)!==null);
@@ -144,7 +158,7 @@ main:has(.rank-cover){max-width:1320px;padding-top:20px}.rank-cover.exchange-cov
 .rank-cover.exchange-cover{position:relative;isolation:isolate;overflow:hidden;background-color:#0b1420;background-size:cover}.rank-cover.exchange-cover:before{content:'';position:absolute;inset:-6%;z-index:-1;background:inherit;animation:loka-current 19s ease-in-out infinite alternate;pointer-events:none}.rank-cover a{background:#d6f9e7;color:#15362d}.rank-cover a:hover{background:#b7f1d8}.rank-cover h1{font-family:Inter,Arial,sans-serif;font-weight:650}.ranking-panel .neg{color:#a83743}.ranking-panel td:nth-child(4),.ranking-panel td:nth-child(5){font-variant-numeric:tabular-nums}.market-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}.market-tabs button{padding:6px 10px;border-radius:5px;font-size:13px}.market-tabs [aria-pressed=true]{background:#202b31;color:white;border-color:#202b31}
 @keyframes loka-current{from{transform:translateX(-1%) scale(1.02)}to{transform:translateX(2%) scale(1.09)}}
 @media(prefers-reduced-motion:reduce){.rank-cover.exchange-cover:before{animation:none}}
-@media(max-width:740px){.ranking-panel :is(th,td):nth-child(3){display:table-cell}.ranking-panel :is(th,td):first-child{display:none}.ranking-panel td:nth-child(3){max-width:68px;overflow-wrap:anywhere}.ranking-panel td small{padding-left:0}.ranking-panel .icon{display:none}.ranking-panel .name{white-space:normal;text-align:left}.ranking-panel td:nth-child(4),.ranking-panel td:nth-child(5){font-size:12px}.ranking-panel .table:has(th:nth-child(6):is([aria-sort=ascending],[aria-sort=descending])) :is(td,th):nth-child(5){display:table-cell}.rank-cover>div{max-width:80%}}
+@media(max-width:740px){.ranking-panel :is(th,td):nth-child(3){display:table-cell}.ranking-panel :is(th,td):first-child:not([colspan]){display:none}.ranking-panel td:nth-child(3){max-width:68px;overflow-wrap:anywhere}.ranking-panel td small{padding-left:0}.ranking-panel .icon{display:none}.ranking-panel .name{white-space:normal;text-align:left}.ranking-panel td:nth-child(4),.ranking-panel td:nth-child(5){font-size:12px}.ranking-panel .table:has(th:nth-child(6):is([aria-sort=ascending],[aria-sort=descending])) :is(td,th):nth-child(5){display:table-cell}.rank-cover>div{max-width:80%}}
 </style><style>.ranking-panel td:nth-child(n+4) small{display:inline-block;max-width:170px;padding:0;white-space:normal;font-size:11px}.ranking-panel td:nth-child(n+4) a{font-variant-numeric:tabular-nums}@media(max-width:740px){.ranking-panel td:nth-child(n+4) small{max-width:90px}}</style>
 <style>
 body:has(.ranking-panel){background:white;color:#181a20}main:has(.ranking-panel){max-width:1280px;padding-top:18px}

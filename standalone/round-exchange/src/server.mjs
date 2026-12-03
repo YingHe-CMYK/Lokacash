@@ -29,6 +29,25 @@ async function directoryTool(db,name,args){
 const names=['discover_startups','get_marketplace_snapshot','list_startups','get_startup','render_startups'];
 import {syncDiscovery,syncLicensedProfiles,discoveryResponse} from './discovery.mjs';
 export default {scheduled(event,env,ctx){ctx.waitUntil(Promise.all([refreshStripe(env),syncDiscovery(env.DB),new Date(event.scheduledTime).getUTCMinutes()===0 && syncOpenMetrics(env.DB),syncLicensedProfiles(env.DB,env.TRUSTMRR_LICENSED_PROFILE_SLUGS)]))},async fetch(request,env){let u=new URL(request.url),path=u.pathname,p=Object.fromEntries(u.searchParams);
+ if(path==='/founder-photo'){
+  const {company,name}=p;
+  if(!company||!/^[a-z0-9-]{1,100}$/.test(company)||!name||name.length>120)return new Response(null,{status:404});
+  const cached=await caches.default.match(request);if(cached)return cached;
+  const page=await fetch('https://www.ycombinator.com/companies/'+company,{cf:{cacheEverything:true,cacheTtl:900}});
+  let photo;
+  await new HTMLRewriter().on('img[alt][src]',{element(el){
+   if(el.getAttribute('alt')?.trim().toLowerCase()===name.trim().toLowerCase()){
+    photo=el.getAttribute('src')?.replaceAll('&amp;','&');
+   }
+  }}).transform(page).arrayBuffer();
+  let result;
+  if(photo&&/^https:\/\/bookface-images\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com\/avatars\//.test(photo)){
+   const image=await fetch(photo);const type=image.headers.get('content-type')||'';
+   if(image.ok&&type.startsWith('image/'))result=new Response(image.body,{headers:{'Content-Type':type,'Cache-Control':'public,max-age=604800'}});
+  }
+  result??=new Response(null,{status:404,headers:{'Cache-Control':'public,max-age=900'}});
+  await caches.default.put(request,result.clone());return result;
+ }
  if(path.startsWith('/company-icon/')){
   const domain=path.slice('/company-icon/'.length);
   if(domain.length>253||!/^(?:[a-z0-9-]+\.)+[a-z0-9-]+$/i.test(domain))return new Response(null,{status:404});

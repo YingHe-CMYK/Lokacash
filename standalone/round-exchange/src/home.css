@@ -140,3 +140,10 @@ main#app .operating-title h2{margin:0}.operating-title button{min-height:44px;ba
 .project-crumb{font-size:12px;color:#586476}.company-heading .project-summary{max-width:68ch;margin:6px 0 8px}
 .company-detail .quote-strip{gap:12px;border:0}.company-detail .quote-strip>div{background:#f6f8fa;border:1px solid #e4e8ed;border-radius:14px;padding:14px}
 @media(max-width:740px){.company-detail .company-heading{flex-wrap:wrap}.project-identity .project-logo{width:50px;height:50px}.company-detail .project-identity{gap:12px}.company-detail .quote-strip>div{padding:10px}}
+
+.founder-faces{display:inline-flex;align-items:center;vertical-align:middle}.founder-faces img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:2px solid white;margin-right:-6px}.founder-faces img:last-child{margin-right:5px}
+.market-highlights .highlight-title{border-bottom:1px solid color-mix(in srgb,var(--highlight-ink) 20%,transparent);padding-bottom:9px}
+.market-highlights .highlight-row{height:auto;min-height:40px;gap:5px}.market-highlights .project-label{display:flex;align-items:center}.market-highlights .project-label>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.market-highlights [data-highlight=mrr] .rank-no{color:var(--highlight-ink);font-size:11px;width:13px;flex:none}.market-highlights [data-highlight=mrr] .highlight-row:first-of-type b{font-size:18px}
+.market-highlights [data-highlight=new] .highlight-row b{color:var(--highlight-ink);font-size:11px;border:1px solid #bad8c8;border-radius:20px;padding:2px 7px;white-space:nowrap}
+.market-highlights [data-highlight=growth] .highlight-row b{background:#fff9f2;color:#74401e;border-radius:5px;padding:2px 7px;font-variant-numeric:tabular-nums}

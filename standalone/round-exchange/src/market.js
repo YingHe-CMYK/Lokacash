@@ -295,6 +295,33 @@ async function sharedDirectory(key){
 }
 const discoveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
 function discoveryCards(projects){return '<div class="table"><table><thead><tr><th>Company</th><th>Founder</th><th>MRR</th><th>MoM growth</th><th>Added</th></tr></thead><tbody>'+projects.map(p=>'<tr><td><a href="#company/'+encodeURIComponent(p.domain)+'" class="project-label">'+companyLogo(p)+'<b>'+esc(p.name)+'</b></a><br><small>'+esc(p.description)+'</small></td><td>'+esc(p.founder||'—')+'</td><td>'+(p.mrr==null?'—':fmt(p.mrr))+'</td><td>'+(p.growth==null?'—':esc(p.growth)+'%')+'</td><td>'+discoveryDate.format(new Date(p.added_at))+'</td></tr>').join('')+'</tbody></table></div><small>— No verified figure or founder on file.</small>'}
+function renderDirectory(section, projects) {
+ const saved = history.state?.directory || {};
+ section.insertAdjacentHTML('beforeend', `<div class="directory-controls">
+  <label>Search projects<input type="search" placeholder="Company, founder or domain"></label>
+  <label>Project category<select><option value="">All categories</option></select></label>
+ </div><p role="status"></p><div class="directory-quotes"></div><button type="button">Show more projects</button>`);
+ const controls = section.querySelector('.directory-controls');
+ const search = controls.querySelector('input'), category = controls.querySelector('select');
+ const status = controls.nextElementSibling, list = status.nextElementSibling, more = list.nextElementSibling;
+ for (const name of [...new Set(projects.map(p => p.category).filter(Boolean))].sort()) category.add(new Option(name, name));
+ search.value = saved.query || '';
+ category.value = saved.category || '';
+ let limit = saved.limit || 30;
+ function draw() {
+  const query = search.value.trim().toLowerCase();
+  const matches = projects.filter(p => (!category.value || p.category === category.value) &&
+   [p.name, p.domain, p.founder].some(field => field?.toLowerCase().includes(query)));
+  const visible = matches.slice(0, limit);
+  status.textContent = matches.length ? `Showing ${visible.length} of ${matches.length} projects` : 'No matching projects. Try another name or category.';
+  list.innerHTML = visible.length ? discoveryCards(visible) : '';
+  more.hidden = visible.length === matches.length;
+  history.replaceState({...history.state, directory:{query:search.value, category:category.value, limit}}, '');
+ }
+ search.oninput = category.onchange = () => { limit = 30; draw(); };
+ more.onclick = () => { limit += 30; draw(); };
+ draw();
+}
 async function loadDiscovery(section,full){
  section.innerHTML='<p>Loading new projects…</p>';
  try{
@@ -302,7 +329,7 @@ async function loadDiscovery(section,full){
  const {projects,today,lastCheck}=await res.json();
  const recent=projects.filter(p=>discoveryDate.format(new Date(p.added_at))===today);
  section.innerHTML='<div class="line"><h2>'+(!full?'New projects':'Project directory')+'</h2>'+(!full?link('new-projects','View all '+projects.length):'')+'</div><p><strong>'+recent.length+' added today</strong> · Beijing time'+(lastCheck?' · Last checked '+new Date(lastCheck).toLocaleString('en-GB',{timeZone:'Asia/Shanghai',hour12:false}):'')+'</p>';
- if(full){const filter=document.createElement('select');filter.setAttribute('aria-label','Project category');filter.add(new Option('All categories',''));for(const cat of new Set(projects.map(p=>p.category)))filter.add(new Option(cat,cat));section.append(filter);const cards=document.createElement('div');cards.className='directory-quotes';section.append(cards);const draw=()=>cards.innerHTML=discoveryCards(projects.filter(p=>!filter.value||p.category===filter.value));filter.onchange=draw;draw()}
+ if(full) renderDirectory(section, projects);
  else section.insertAdjacentHTML('beforeend',projects.slice(0,5).map(p=>'<a class="arrival" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(p.name)+'</b><small>'+esc(p.category)+'</small></a>').join(''));
  }catch{section.textContent='Project updates are temporarily unavailable.'}
 }

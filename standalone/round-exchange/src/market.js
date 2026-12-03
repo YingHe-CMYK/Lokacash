@@ -435,6 +435,7 @@ async function discoveredCompany(id,route){
    const points=history.length?history:p.mrr!=null&&asof&&p.metric_source?[{period:asof,amount:p.mrr,source:p.metric_source,basis:sourceName}]:[];
    drawMrrTrend(host.querySelector('.mrr-trend'),points,usd);
    const labels=['Background','Financial Health','Rules'];
+   const sections=['','financial-health','rules'];
    const tabs=document.createElement('div');tabs.className='project-sections';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Project information');
    host.querySelector('.quote-strip').after(tabs);
    const panels=labels.map((label,index)=>{
@@ -442,13 +443,17 @@ async function discoveredCompany(id,route){
     const button=document.createElement('button');button.id='project-tab-'+index;button.textContent=label;button.setAttribute('role','tab');button.setAttribute('aria-controls',pane.id);tabs.append(button);
     button.onclick=()=>select(index);button.onkeydown=e=>{const next={ArrowRight:(index+1)%3,ArrowLeft:(index+2)%3,Home:0,End:2}[e.key];if(next!==undefined){e.preventDefault();select(next);tabs.children[next].focus()}};return pane;
    });
-   function select(index){panels.forEach((pane,i)=>{pane.hidden=i!==index;tabs.children[i].tabIndex=i===index?0:-1;tabs.children[i].setAttribute('aria-selected',String(i===index))})}
+   function select(index){
+    const section=sections[index];
+    const target='#company/'+id+(section?'/'+section:'');
+    if(location.hash!==target)window.history.replaceState(window.history.state,'',target);
+    panels.forEach((pane,i)=>{pane.hidden=i!==index;tabs.children[i].tabIndex=i===index?0:-1;tabs.children[i].setAttribute('aria-selected',String(i===index))})}
    const summary=host.querySelector('.project-summary');summary.className='background-copy';panels[0].innerHTML='<h2>Company overview</h2>';panels[0].append(summary);
    panels[0].insertAdjacentHTML('beforeend','<dl>'+row('Sector',esc(p.category))+row('Founder',p.founder_source?external(p.founder_source,p.founder||'Founder profile'):esc(p.founder||'Not disclosed'))+(p.location_label?row('Location',esc(p.location_label)):'')+'</dl>');
    panels[1].append(host.querySelector('.mrr-trend'),section,host.querySelector('.evidence-strip'),host.querySelector('.source-panel'));
    panels[2].append(host.querySelector('.open-rounds'));
    if(!rounds.length)panels[2].insertAdjacentHTML('beforeend','<p>Subscription terms will appear here when the company opens a financing round.</p>');
-   select(0);
+   select(Math.max(0,sections.indexOf(route.split('/')[2]||'')));
  }catch(error){if(location.hash===route)host.innerHTML=back+'<p>'+esc(error.message)+'</p>'}
 }
 async function publicResearchPage(key,category){

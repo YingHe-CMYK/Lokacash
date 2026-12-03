@@ -290,7 +290,7 @@ async function sharedDirectory(key){
  }catch(e){roundMessage(slot,e)}
 }
 const discoveryDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
-function discoveryCards(projects){return '<div class="table"><table><thead><tr><th>Company</th><th>Founder</th><th>MRR</th><th>MoM growth</th><th>Added</th></tr></thead><tbody>'+projects.map(p=>'<tr><td><a href="#company/'+encodeURIComponent(p.domain)+'"><b>'+esc(p.name)+'</b></a><br><small>'+esc(p.description)+'</small></td><td>'+esc(p.founder||'—')+'</td><td>'+(p.mrr==null?'—':fmt(p.mrr))+'</td><td>'+(p.growth==null?'—':esc(p.growth)+'%')+'</td><td>'+discoveryDate.format(new Date(p.added_at))+'</td></tr>').join('')+'</tbody></table></div><small>— No verified figure or founder on file.</small>'}
+function discoveryCards(projects){return '<div class="table"><table><thead><tr><th>Company</th><th>Founder</th><th>MRR</th><th>MoM growth</th><th>Added</th></tr></thead><tbody>'+projects.map(p=>'<tr><td><a href="#company/'+encodeURIComponent(p.domain)+'" class="project-label">'+companyLogo(p)+'<b>'+esc(p.name)+'</b></a><br><small>'+esc(p.description)+'</small></td><td>'+esc(p.founder||'—')+'</td><td>'+(p.mrr==null?'—':fmt(p.mrr))+'</td><td>'+(p.growth==null?'—':esc(p.growth)+'%')+'</td><td>'+discoveryDate.format(new Date(p.added_at))+'</td></tr>').join('')+'</tbody></table></div><small>— No verified figure or founder on file.</small>'}
 async function loadDiscovery(section,full){
  section.innerHTML='<p>Loading new projects…</p>';
  try{
@@ -328,13 +328,13 @@ async function discoveredCompany(id,route){
    ].join('');
    const dates=[...new Set(history.map(point=>point.period))].sort();
    const evidence=dates.length>1?dates.length+' dated MRR observations, from '+esc(dates[0])+' to '+esc(dates.at(-1))+'.':p.mrr!=null?'One dated MRR observation. Growth over time needs a second observation.':'No public MRR figure is recorded here.';
-   host.innerHTML=back+
-     '<header class="company-heading"><div><small>'+esc(p.category)+'</small><h1>'+esc(p.name)+'</h1><p>Founder <strong>'+esc(p.founder||'Not disclosed')+'</strong></p></div><div class="official-action">'+external(p.url,'Company website')+(p.x_handle?' '+external('https://x.com/'+p.x_handle,'@'+p.x_handle):'')+'</div></header>'+
+   host.innerHTML=back+'<span class="project-crumb"> / '+esc(p.category)+' / '+esc(p.name)+'</span>'+
+     '<header class="company-heading"><div class="project-identity">'+companyLogo(p)+'<div><small>'+esc(p.category)+'</small><h1>'+esc(p.name)+'</h1><p class="project-summary">'+esc(p.description)+'</p><p>Founder <strong>'+esc(p.founder||'Not disclosed')+'</strong></p></div></div><div class="official-action">'+external(p.url,'Company website')+(p.x_handle?' '+external('https://x.com/'+p.x_handle,'@'+p.x_handle):'')+'</div></header>'+
      '<div class="quote-strip"><div><small>Monthly recurring revenue · USD</small><b class="main-quote">'+(p.mrr==null?'Not disclosed':usd(p.mrr))+'</b></div>'+
      '<div><small>MRR growth · MoM</small><b class="change-quote '+changeClass+'">'+esc(growth)+'</b>'+(p.growth!=null?'<span>'+esc(period)+'</span>':'')+'</div>'+
      '<div><small>Financial data as of</small><b class="date-quote">'+esc(asof||'Not disclosed')+'</b>'+(p.metric_source?external(p.metric_source,sourceName):'')+'</div></div>'+
      (rounds.length?'<section class="open-rounds"><h2>Open financing rounds</h2>'+rounds.map(r=>'<p>'+esc(r.name)+' · '+usd(r.available)+' available'+(r.valuation>0?' · Pre-money valuation '+usd(r.valuation):'')+' '+link('financing/'+r.id,'Apply for allocation')+'</p>').join('')+'</section>':'<section class="open-rounds"><h2>Financing availability</h2><p>No open allocation listed on Loka.</p></section>')+
-     '<section class="evidence-strip"><strong>Revenue evidence</strong><p>'+evidence+'</p></section><section class="mrr-trend"></section><section class="company-about"><h2>About '+esc(p.name)+'</h2><p>'+esc(p.description)+'</p></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
+     '<section class="evidence-strip"><strong>Revenue evidence</strong><p>'+evidence+'</p></section><section class="mrr-trend"></section><section class="source-panel"><h2>Data sources</h2><dl>'+sources+'</dl></section>';
    const claim=document.createElement('details');
    claim.innerHTML='<summary>Claim company &amp; sync Stripe</summary><p>Verify control of the company domain, then publish USD subscription MRR. Only aggregate figures and dates are public.</p><button type="button">Start domain verification</button><pre></pre><div hidden><button type="button">Verify TXT record</button></div><fieldset hidden><legend>Stripe revenue connection</legend><p>Create a live restricted Stripe key with read access to account details and subscriptions. Leave all write permissions disabled. The Stripe business website must match this domain. Fixed USD active and past-due subscriptions are normalized monthly. Metered usage is excluded. Growth appears once a comparable prior-month snapshot exists.</p><input type="password" autocomplete="off" aria-label="Restricted Stripe key"><button type="button">Connect &amp; publish MRR</button> <button type="button">Disconnect</button></fieldset><p role="status"></p>';
    host.querySelector('.source-panel').append(claim);
@@ -388,7 +388,7 @@ async function publicResearchPage(key,category){
   const response=await fetch('/api/discovery');if(!response.ok)throw Error();
   const {projects}=await response.json();if(!host.isConnected)return;
   const ranked=projects.filter(p=>Number.isFinite(p.mrr)).sort((a,b)=>b.mrr-a.mrr||a.name.localeCompare(b.name));
-  const anchor=p=>link('company/'+encodeURIComponent(p.domain),p.name);
+  const anchor=p=>'<a class="project-label" href="#company/'+encodeURIComponent(p.domain)+'">'+companyLogo(p)+esc(p.name)+'</a>';
   const card=p=>panel('<div class="line">'+anchor(p)+'<strong>'+moneyOrDash(p.mrr)+'</strong></div><p>'+esc(p.category)+' · '+esc(p.founder||'Founder not disclosed')+'</p><small>'+esc(p.metric_date?'MRR as of '+p.metric_date.slice(0,10):'MRR not disclosed')+'</small>');
   if(['tech','channels','special-category'].includes(key)){
    const evidence={

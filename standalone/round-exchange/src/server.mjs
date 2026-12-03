@@ -29,6 +29,14 @@ async function directoryTool(db,name,args){
 const names=['discover_startups','get_marketplace_snapshot','list_startups','get_startup','render_startups'];
 import {syncDiscovery,syncLicensedProfiles,discoveryResponse} from './discovery.mjs';
 export default {scheduled(event,env,ctx){ctx.waitUntil(Promise.all([refreshStripe(env),syncDiscovery(env.DB),new Date(event.scheduledTime).getUTCMinutes()===0 && syncOpenMetrics(env.DB),syncLicensedProfiles(env.DB,env.TRUSTMRR_LICENSED_PROFILE_SLUGS)]))},async fetch(request,env){let u=new URL(request.url),path=u.pathname,p=Object.fromEntries(u.searchParams);
+ if(path.startsWith('/company-icon/')){
+  const domain=path.slice('/company-icon/'.length);
+  if(domain.length>253||!/^(?:[a-z0-9-]+\.)+[a-z0-9-]+$/i.test(domain))return new Response(null,{status:404});
+  const icon=await fetch('https://www.google.com/s2/favicons?sz=64&domain='+encodeURIComponent(domain),{cf:{cacheEverything:true,cacheTtl:86400}});
+  const type=icon.headers.get('content-type')||'';
+  if(!icon.ok||!type.startsWith('image/'))return new Response(null,{status:404,headers:{'Cache-Control':'public,max-age=3600'}});
+  return new Response(icon.body,{headers:{'Content-Type':type,'Cache-Control':'public,max-age=86400'}});
+ }
  if(path.startsWith('/api/stripe/'))return claimApi(request,env);
  if(path.startsWith('/api/discovery/')){
    const domain=decodeURIComponent(path.slice('/api/discovery/'.length));

@@ -132,3 +132,11 @@ main#app .operating-title h2{margin:0}.operating-title button{min-height:44px;ba
 .metric-method{padding:0 22px 16px;color:#46515c}.metric-method b{font-size:12px}.metric-method p{margin:3px 0}.metric-method dl div{display:flex;gap:12px}.metric-method dd{margin:0}
 .operating-sources{background:#f8f9fa;border-top:1px solid var(--line);color:#58636b;font-size:13px}.operating-sources div{display:flex;flex-wrap:wrap;gap:0 16px}.operating-sources a{display:inline-flex;align-items:center;min-height:44px;color:#275950}
 @media(max-width:600px){.operating-title,.operating-sources{padding:12px 14px}.operating-row summary{gap:10px;padding:12px 14px}.metric-method{padding-inline:14px}.operating-sources{display:block}.operating-title{align-items:flex-start}.company-detail .evidence-strip{display:block}.evidence-strip p{margin-top:4px}}
+
+.project-logo{display:inline-grid;position:relative;place-items:center;flex:none;vertical-align:middle;width:26px;height:26px;overflow:hidden;border:1px solid #dce2e8;border-radius:7px;background:#fff;color:#48536a;font:600 13px/1 Arial,sans-serif;margin-right:8px}
+.project-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:white;padding:2px}
+.project-label{min-width:0;vertical-align:middle}.highlight-row b{flex-shrink:0}
+.company-detail .project-identity{display:flex;align-items:flex-start;gap:16px;min-width:0}.project-identity .project-logo{width:72px;height:72px;border-radius:16px;margin:0;font-size:30px}.project-identity .project-logo img{padding:6px}
+.project-crumb{font-size:12px;color:#586476}.company-heading .project-summary{max-width:68ch;margin:6px 0 8px}
+.company-detail .quote-strip{gap:12px;border:0}.company-detail .quote-strip>div{background:#f6f8fa;border:1px solid #e4e8ed;border-radius:14px;padding:14px}
+@media(max-width:740px){.company-detail .company-heading{flex-wrap:wrap}.project-identity .project-logo{width:50px;height:50px}.company-detail .project-identity{gap:12px}.company-detail .quote-strip>div{padding:10px}}

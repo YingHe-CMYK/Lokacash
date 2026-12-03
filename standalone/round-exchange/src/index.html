@@ -108,10 +108,19 @@ function home(){let all=rows(),open=all.map((r,i)=>i).filter(i=>remaining(i)>0);
    if(q && !matches.length && candidates.length){
     const cell=body.querySelector('td');
     cell.textContent='No results in this ranking. ';
-    const button=document.createElement('button');
-    button.type='button';button.textContent='View '+candidates.length+' matching '+(candidates.length===1?'company':'companies');
-    button.onclick=()=>{tabs.querySelector('[data-rank="name"]').click();body.querySelector('a.name')?.focus()};
-    cell.append(button);
+    if(candidates.length===1){
+     const company=candidates[0];
+     const profile=document.createElement('a');
+     profile.href='#company/'+encodeURIComponent(company.domain);
+     profile.className='name';
+     profile.textContent='View '+company.name;
+     cell.append(profile);
+    }else{
+     const button=document.createElement('button');
+     button.type='button';button.textContent='View '+candidates.length+' matching companies';
+     button.onclick=()=>{tabs.querySelector('[data-rank="name"]').click();body.querySelector('a.name')?.focus()};
+     cell.append(button);
+    }
    }
    return;
  }

@@ -504,14 +504,13 @@ async function publicResearchPage(key,category){
    const options=sorted.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');
    host.innerHTML='<div class="tiles">'+['First company','Second company'].map(t=>'<label>'+t+' <select>'+options+'</select></label>').join('')+'</div><div class="grid"></div>';
    const selects=[...host.querySelectorAll('select')];if(sorted.length>1)selects[1].selectedIndex=1;
-   function compare(){host.querySelector('.grid').innerHTML=selects.map(el=>sorted[el.selectedIndex]).filter(Boolean).map(p=>panel(anchor(p)+'<p>'+esc(p.description)+'</p>'+metric('MRR',moneyOrDash(p.mrr))+metric('MoM growth',Number.isFinite(p.growth)?p.growth+'%':'Not disclosed')+metric('Disclosure date',p.metric_date?.slice(0,10)||'Not disclosed')+evidenceLink(p))).join('')}
+   function compare(){host.querySelector('.grid').innerHTML=selects.map(el=>sorted[el.selectedIndex]).map(p=>p?panel(anchor(p)+'<p>'+esc(p.description)+'</p>'+metric('MRR',moneyOrDash(p.mrr))+metric('MoM growth',Number.isFinite(p.growth)?p.growth+'%':'Not disclosed')+metric('Disclosure date',p.metric_date?.slice(0,10)||'Not disclosed')+evidenceLink(p)):panel('Company unavailable. Select a company above.')).join('')}
    const selectedDomains=(category||'').split(',');
-   selectedDomains.forEach((domain,i)=>{
-    const index=sorted.findIndex(project=>project.domain===domain);
-    if(selects[i] && index>=0)selects[i].selectedIndex=index;
+   if(category)selects.forEach((select,i)=>{
+    select.selectedIndex=sorted.findIndex(project=>project.domain===selectedDomains[i]);
    });
    for(const select of selects)select.onchange=()=>{
-    const pair=selects.map(el=>encodeURIComponent(sorted[el.selectedIndex].domain));
+    const pair=selects.map((el,i)=>encodeURIComponent(sorted[el.selectedIndex]?.domain||selectedDomains[i]||''));
     history.replaceState(history.state,'','#compete/'+pair.join(','));
     compare();
    };

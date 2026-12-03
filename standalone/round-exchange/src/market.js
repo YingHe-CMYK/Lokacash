@@ -298,7 +298,7 @@ function discoveryCards(projects){return '<div class="table"><table><thead><tr><
 function renderDirectory(section, projects) {
  const saved = history.state?.directory || {};
  section.insertAdjacentHTML('beforeend', `<div class="directory-controls">
-  <label>Search projects<input type="search" placeholder="Company, founder or domain"></label>
+  <label>Search projects<input type="search" placeholder="Company, founder, domain or keyword"></label>
   <label>Project category<select><option value="">All categories</option></select></label>
  </div><p role="status"></p><div class="directory-quotes"></div><button type="button">Show more projects</button>`);
  const controls = section.querySelector('.directory-controls');
@@ -308,10 +308,15 @@ function renderDirectory(section, projects) {
  search.value = saved.query || '';
  category.value = saved.category || '';
  let limit = saved.limit || 30;
+ const searchable = projects.map(project => ({
+  project,
+  text: [project.name, project.domain, project.founder, project.category, project.description].join(' ').toLowerCase()
+ }));
  function draw() {
-  const query = search.value.trim().toLowerCase();
-  const matches = projects.filter(p => (!category.value || p.category === category.value) &&
-   [p.name, p.domain, p.founder].some(field => field?.toLowerCase().includes(query)));
+  const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = searchable.filter(({project, text}) =>
+   (!category.value || project.category === category.value) && terms.every(term => text.includes(term))
+  ).map(entry => entry.project);
   const visible = matches.slice(0, limit);
   status.textContent = matches.length ? `Showing ${visible.length} of ${matches.length} projects` : 'No matching projects. Try another name or category.';
   list.innerHTML = visible.length ? discoveryCards(visible) : '';

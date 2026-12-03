@@ -112,6 +112,10 @@ export async function syncDiscovery(db){
           website=(await profile.text()).match(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>\s*官网/i)?.[1];
         }
         stage='company website';
+        if(website && source==='闷声赚美金'){
+          // Some profiles link to a founder directory or a hostname without a public suffix.
+          try{website=publicSite(website).href}catch{website=null}
+        }
         const p=website && await inspect(website);
         if(p){
           domain=p.domain;

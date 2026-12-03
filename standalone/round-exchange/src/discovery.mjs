@@ -107,7 +107,7 @@ export async function syncDiscovery(db){
   await db.prepare('INSERT OR REPLACE INTO discovery_checks VALUES(?,?,?)').bind(new Date().toISOString(),count,failures).run();
 }
 export async function discoveryResponse(db){
-  const [projects,checks]=await db.batch([db.prepare('SELECT domain,name,category,description,url,added_at,country_code,location_label,location_source,founder,founder_source,mrr,growth,metric_source,metric_date,growth_period FROM discovery_projects ORDER BY added_at DESC,name COLLATE NOCASE'),db.prepare('SELECT * FROM discovery_checks WHERE candidates>=0 ORDER BY checked_at DESC LIMIT 1')]);
+  const [projects,checks]=await db.batch([db.prepare('SELECT domain,name,category,description,url,added_at,country_code,location_label,location_source,founder,founder_source,mrr,growth,metric_source,metric_date,growth_period, (SELECT h.basis FROM discovery_mrr_history h WHERE h.domain=p.domain AND h.amount=p.mrr AND h.source=p.metric_source AND h.period IN (substr(p.metric_date,1,10),substr(p.metric_date,1,7)) ORDER BY h.period DESC LIMIT 1) AS metric_basis FROM discovery_projects p ORDER BY added_at DESC,name COLLATE NOCASE'),db.prepare('SELECT * FROM discovery_checks WHERE candidates>=0 ORDER BY checked_at DESC LIMIT 1')]);
   return Response.json({projects:projects.results,today:localDay(Date.now()),lastCheck:checks.results[0]?.checked_at||null},{headers:{'Cache-Control':'no-store'}});
 }
 

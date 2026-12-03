@@ -345,7 +345,10 @@ async function discoveredCompany(id,route){
    const external=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
    const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
    const asof=p.metric_date?.slice(0,10);
-   const sourceName=p.metric_source?.includes("dashboard.stripe.com/")?"Stripe subscriptions":/linkedin\.com\/|ycombinator\.com\/launches\//.test(p.metric_source)?'Founder disclosure':'Public dashboard';
+   const observation = history.findLast(point =>
+     point.source === p.metric_source && point.amount === p.mrr &&
+     (point.period === asof || point.period === asof?.slice(0,7)));
+   const sourceName = observation?.basis || (p.metric_source?.startsWith('https://dashboard.stripe.com/') ? 'Stripe subscriptions' : 'Revenue source');
    const growth=p.growth==null?'Not disclosed':(p.growth>0?'+':'')+p.growth+'%';
    const changeClass=p.growth>0?'gain':p.growth<0?'loss':'';
    const period=(p.growth_period||'Rolling 30 days').split(' · ')[0];

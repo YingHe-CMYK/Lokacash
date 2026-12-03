@@ -459,7 +459,8 @@ async function publicResearchPage(key,category){
   const {projects}=await response.json();if(!host.isConnected)return;
   const ranked=projects.filter(p=>Number.isFinite(p.mrr)).sort((a,b)=>b.mrr-a.mrr||a.name.localeCompare(b.name));
   const anchor=p=>'<a class="project-label" href="#company/'+encodeURIComponent(p.domain)+'">'+companyLogo(p)+esc(p.name)+'</a>';
-  const card=p=>panel('<div class="line">'+anchor(p)+'<strong>'+moneyOrDash(p.mrr)+'</strong></div><p>'+esc(p.category)+' · '+esc(p.founder||'Founder not disclosed')+'</p><small>'+esc(p.metric_date?'MRR as of '+p.metric_date.slice(0,10):'MRR not disclosed')+'</small>');
+  const evidenceLink=p=>p.metric_source?'<a href="'+esc(p.metric_source)+'" target="_blank" rel="noopener noreferrer">'+esc(p.metric_basis||'Revenue source')+' ↗</a>':'';
+  const card=p=>panel('<div class="line">'+anchor(p)+'<strong>'+moneyOrDash(p.mrr)+'</strong></div><p>'+esc(p.category)+' · '+esc(p.founder||'Founder not disclosed')+'</p><small>'+esc(p.metric_date?'MRR as of '+p.metric_date.slice(0,10):'MRR not disclosed')+(p.metric_source?' · '+evidenceLink(p):'')+'</small>');
   if(['tech','channels','special-category'].includes(key)){
    const evidence={
     tech:[['Rust','screenpipe.com','https://github.com/screenpipe/screenpipe','Product repository']],
@@ -503,7 +504,7 @@ async function publicResearchPage(key,category){
    const options=sorted.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');
    host.innerHTML='<div class="tiles">'+['First company','Second company'].map(t=>'<label>'+t+' <select>'+options+'</select></label>').join('')+'</div><div class="grid"></div>';
    const selects=[...host.querySelectorAll('select')];if(sorted.length>1)selects[1].selectedIndex=1;
-   function compare(){host.querySelector('.grid').innerHTML=selects.map(el=>sorted[el.selectedIndex]).filter(Boolean).map(p=>panel(anchor(p)+'<p>'+esc(p.description)+'</p>'+metric('MRR',moneyOrDash(p.mrr))+metric('MoM growth',Number.isFinite(p.growth)?p.growth+'%':'Not disclosed')+metric('Disclosure date',p.metric_date?.slice(0,10)||'Not disclosed'))).join('')}
+   function compare(){host.querySelector('.grid').innerHTML=selects.map(el=>sorted[el.selectedIndex]).filter(Boolean).map(p=>panel(anchor(p)+'<p>'+esc(p.description)+'</p>'+metric('MRR',moneyOrDash(p.mrr))+metric('MoM growth',Number.isFinite(p.growth)?p.growth+'%':'Not disclosed')+metric('Disclosure date',p.metric_date?.slice(0,10)||'Not disclosed')+evidenceLink(p))).join('')}
    selects.forEach(el=>el.onchange=compare);compare();return;
   }
   host.innerHTML='<label>Search directory <input type="search" placeholder="Company, founder or category"></label><p role="status"></p><div class="research-list"></div><button type="button">Show more</button>';

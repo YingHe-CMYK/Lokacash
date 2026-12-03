@@ -93,7 +93,7 @@ function home(){let all=rows(),open=all.map((r,i)=>i).filter(i=>remaining(i)>0);
  const metric=ranking.value;yearFilter.hidden=metric!=='mrr'||!!filter.selectedIndex;for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.rank===metric)); document.getElementById('leaderboard').textContent={name:'Company directory',mrr:'Revenue leaderboard',growth:'Growth leaderboard',allocation:'Allocation leaderboard'}[metric];
  if(metric!=='allocation' && !filter.selectedIndex){
    const q=query.value.trim().toLowerCase();
-   const matches=real.filter(p=>(yearFilter.hidden||!yearFilter.value||(Number.isFinite(p.mrr)&&p.metric_date?.slice(0,4)===yearFilter.value)) && (p.name+' '+(p.founder||'')+' '+p.category).toLowerCase().includes(q) && (metric!=='growth'||Number.isFinite(p.growth)));
+   const matches=real.filter(p=>(metric==='name'||Number.isFinite(p[metric])) && (yearFilter.hidden||!yearFilter.value||p.metric_date?.slice(0,4)===yearFilter.value) && (p.name+' '+(p.founder||'')+' '+p.category).toLowerCase().includes(q));
    matches.sort((a,b)=>metric==='name'?direction*a.name.localeCompare(b.name):Number(Number.isFinite(b[metric]))-Number(Number.isFinite(a[metric]))||direction*(a[metric]-b[metric])||a.name.localeCompare(b.name));
    for(const btn of board.querySelectorAll('th button'))btn.parentElement.setAttribute('aria-sort',btn.dataset.field===metric?(direction===-1?'descending':'ascending'):'none');
    const start=page*size;
